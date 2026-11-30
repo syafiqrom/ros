@@ -5,9 +5,7 @@ import {
     LayoutGrid,
     Users,
     Truck,
-    Sheet,
     Package,
-    Waypoints,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
@@ -25,8 +23,7 @@ import {
 import { dashboard } from '@/routes';
 import { index as vehicles } from '@/routes/vehicles';
 import { index as users } from '@/routes/users';
-import { index as kpiReports } from '@/routes/kpi';
-import { index as orders, planning as orderPlanning } from '@/routes/orders';
+import { index as orders } from '@/routes/orders';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -49,19 +46,9 @@ const managerNavItems: NavItem[] = [
         icon: Users,
     },
     {
-        title: 'KPI',
-        href: kpiReports(),
-        icon: Sheet,
-    },
-    {
         title: 'Order',
         href: orders(),
         icon: Package,
-    },
-    {
-        title: 'Planning',
-        href: orderPlanning(),
-        icon: Waypoints,
     },
 ];
 

@@ -1,9 +1,9 @@
 'use client';
 
 import { createColumnHelper } from '@tanstack/react-table';
-import { ArrowUpDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
 
 import { type DataTableFeatures } from '@/components/ui/data-table-features';
 
@@ -18,8 +18,7 @@ export type Order = {
     region: string;
     tzone: string;
     volum: string;
-    priority: string;
-    plan_board: string;
+    status: string;
 };
 
 const columnHelper = createColumnHelper<DataTableFeatures, Order>();
@@ -51,24 +50,76 @@ export const columns = columnHelper.columns([
         enableHiding: false,
     }),
     columnHelper.accessor('vbeln', {
-        header: ({ column }) => (
-            <Button
-                variant="ghost"
-                onClick={() =>
-                    column.toggleSorting(column.getIsSorted() === 'asc')
-                }
-            >
-                Daikin DO
-                <ArrowUpDown className="ml-2 h-4 w-4" />
-            </Button>
+        header: 'Daikin DO',
+    }),
+    // columnHelper.accessor('pdate', { header: 'P Date' }),
+    columnHelper.accessor('name', {
+        header: 'Name',
+        cell: ({ getValue }) => (
+            <div className="max-w-[200px] break-words whitespace-normal">
+                {getValue()}
+            </div>
         ),
     }),
-    columnHelper.accessor('pdate', { header: 'P Date' }),
-    columnHelper.accessor('name', { header: 'Name' }),
-    columnHelper.accessor('addr1', { header: 'Address' }),
-    columnHelper.accessor('addr2', { header: 'Address' }),
-    columnHelper.accessor('city', { header: 'City' }),
-    columnHelper.accessor('region', { header: 'Region' }),
-    columnHelper.accessor('tzone', { header: 'Timezone' }),
+
+    columnHelper.display({
+        id: 'address',
+        header: 'Address',
+        cell: ({ row }) => (
+            <div className="flex flex-col">
+                <span className="text-foreground">{row.original.addr1}</span>
+                <span className="text-sm text-muted-foreground">
+                    {row.original.addr2}
+                </span>
+            </div>
+        ),
+    }),
+    columnHelper.accessor('city', {
+        header: 'City',
+        cell: ({ getValue }) => (
+            <div className="max-w-[150px] break-words whitespace-normal">
+                {getValue()}
+            </div>
+        ),
+    }),
+
+    columnHelper.accessor('tzone', {
+        header: 'Zone',
+        cell: ({ getValue }) => {
+            const value = getValue();
+            return value ? <Badge variant="secondary">{value}</Badge> : null;
+        },
+    }),
+
     columnHelper.accessor('volum', { header: 'Volume' }),
+    columnHelper.accessor('status', {
+        header: 'Status',
+        cell: ({ getValue }) => {
+            const value = getValue();
+            return value ? (
+                <Badge variant="secondary" className="capitalize">
+                    {value}
+                </Badge>
+            ) : null;
+        },
+    }),
+
+    columnHelper.display({
+        id: 'logsheet',
+        header: 'Log Sheet',
+        cell: ({ row }) => {
+            const order = row.original;
+            return (
+                <Button
+                    variant="ghost"
+                    onClick={() => {
+                        // TODO: Add logsheet number
+                        console.log('Logsheet order:', order);
+                    }}
+                >
+                    DT0013470
+                </Button>
+            );
+        },
+    }),
 ]);

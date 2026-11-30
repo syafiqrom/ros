@@ -26,7 +26,13 @@ interface ImportPopoverProps {
     statusUrl: (id: string) => string; // e.g. (id) => `/orders/import/${id}/status`
 }
 
-export function ImportPopover({ title, description, accept, route, statusUrl }: ImportPopoverProps) {
+export function ImportPopover({
+    title,
+    description,
+    accept,
+    route,
+    statusUrl,
+}: ImportPopoverProps) {
     const [open, setOpen] = useState(false);
     const [importId, setImportId] = useState<string | null>(null);
     const [status, setStatus] = useState<ImportStatus | null>(null);
@@ -53,7 +59,8 @@ export function ImportPopover({ title, description, accept, route, statusUrl }: 
         const startedAt = Date.now();
 
         const timer = setInterval(async () => {
-            if (Date.now() - startedAt > 5 * 60 * 1000) {   // give up after 5 min
+            if (Date.now() - startedAt > 5 * 60 * 1000) {
+                // give up after 5 min
                 clearInterval(timer);
                 setStatus({ status: 'failed', total: null, processed: 0 });
                 setImportId(null);
@@ -94,8 +101,9 @@ export function ImportPopover({ title, description, accept, route, statusUrl }: 
     }
 
     const importing = importId !== null;
-    const percent =
-        status?.total ? Math.round((status.processed / status.total) * 100) : null;
+    const percent = status?.total
+        ? Math.round((status.processed / status.total) * 100)
+        : null;
 
     return (
         <Popover open={open} onOpenChange={setOpen}>
@@ -116,22 +124,36 @@ export function ImportPopover({ title, description, accept, route, statusUrl }: 
                                 disabled={processing || importing}
                                 onChange={(e) => {
                                     clearErrors('file');
-                                    setData('file', e.target.files?.[0] ?? null);
+                                    setData(
+                                        'file',
+                                        e.target.files?.[0] ?? null,
+                                    );
                                 }}
                             />
                             {errors.file && (
-                                <p className="text-sm text-destructive">{errors.file}</p>
+                                <p className="text-sm text-destructive">
+                                    {errors.file}
+                                </p>
                             )}
                         </Field>
 
                         {processing && progress && (
-                            <ProgressBar label="Uploading" percent={progress.percentage ?? 0} />
+                            <ProgressBar
+                                label="Uploading"
+                                percent={progress.percentage ?? 0}
+                            />
                         )}
 
                         {importing && status?.status !== 'failed' && (
                             <ProgressBar
-                                label={status?.status === 'done' ? 'Done' : 'Importing'}
-                                percent={status?.status === 'done' ? 100 : percent}
+                                label={
+                                    status?.status === 'done'
+                                        ? 'Done'
+                                        : 'Importing'
+                                }
+                                percent={
+                                    status?.status === 'done' ? 100 : percent
+                                }
                             />
                         )}
 
@@ -141,8 +163,15 @@ export function ImportPopover({ title, description, accept, route, statusUrl }: 
                             </p>
                         )}
 
-                        <Button type="submit" disabled={processing || importing}>
-                            {processing ? 'Uploading...' : importing ? 'Importing...' : 'Import file'}
+                        <Button
+                            type="submit"
+                            disabled={processing || importing}
+                        >
+                            {processing
+                                ? 'Uploading...'
+                                : importing
+                                  ? 'Importing...'
+                                  : 'Import file'}
                         </Button>
                     </FieldGroup>
                 </form>
@@ -151,7 +180,13 @@ export function ImportPopover({ title, description, accept, route, statusUrl }: 
     );
 }
 
-function ProgressBar({ label, percent }: { label: string; percent: number | null }) {
+function ProgressBar({
+    label,
+    percent,
+}: {
+    label: string;
+    percent: number | null;
+}) {
     return (
         <div className="space-y-1">
             <div className="flex justify-between text-xs text-muted-foreground">
@@ -161,7 +196,9 @@ function ProgressBar({ label, percent }: { label: string; percent: number | null
             <div className="h-2 w-full overflow-hidden rounded bg-muted">
                 <div
                     className={`h-full bg-primary transition-all ${percent === null ? 'w-1/3 animate-pulse' : ''}`}
-                    style={percent !== null ? { width: `${percent}%` } : undefined}
+                    style={
+                        percent !== null ? { width: `${percent}%` } : undefined
+                    }
                 />
             </div>
         </div>

@@ -49,6 +49,9 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table"
+import {
+    Columns3
+} from 'lucide-react';
 
 import { features, type DataTableFeatures } from "./data-table-features"
 
@@ -72,6 +75,7 @@ interface DataTableProps<TData extends RowData> {
     createHref?: React.ComponentProps<typeof Link>["href"]
     createLabel?: string
     toolbar?: React.ReactNode
+    filters?: React.ReactNode
 }
 
 interface RowsPerPageProps {
@@ -113,6 +117,7 @@ export function DataTable<TData extends RowData>({
     createHref,
     createLabel,
     toolbar,
+    filters,
 }: DataTableProps<TData>) {
     const [sorting, setSorting] = React.useState<SortingState>([])
     const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
@@ -141,19 +146,21 @@ export function DataTable<TData extends RowData>({
 
     return (
         <div>
-            <div className="flex items-center py-4">
+            <div className="flex items-center py-4 gap-2">
                 {filterColumn && (
                     <Input
                         placeholder={filterPlaceholder ? filterPlaceholder : "Search..."}
                         value={(table.getColumn(filterColumn)?.getFilterValue() as string) ?? ""}
                         onChange={(e) => table.getColumn(filterColumn)?.setFilterValue(e.target.value)}
-                        className="max-w-sm"
+                        className="w-48"
                     />
                 )}
 
+                {filters}
+
                 <DropdownMenu>
                     <DropdownMenuTrigger render={<Button variant="outline" className="ml-2" />}>
-                        Columns
+                        <Columns3 />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
                         {table

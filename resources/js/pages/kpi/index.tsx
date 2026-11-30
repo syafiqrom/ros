@@ -54,6 +54,7 @@ export default function KPIPage({ kpi_reports }: { kpi_reports: KPI[] }) {
                             description="Select KPI_Report_ files to import."
                             accept=".xlsx,.xls,.csv"
                             route={store.url()}
+                            statusUrl={(id) => `/kpi/import/${id}/status`}
                         />
                     }
                 />

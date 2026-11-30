@@ -16,8 +16,7 @@ class Order extends Model
         'region',
         'tzone',
         'volum',
-        'priority',
-        'plan_board',
+        'status',
         'row_hash',
     ];
 }

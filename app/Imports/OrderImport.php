@@ -80,7 +80,6 @@ class OrderImport implements ShouldQueue, ToModel, WithBatchInserts, WithChunkRe
         $this->seen[$hash] = true;
 
         return new Order($data + [
-            'plan_board' => $data['tzone'],
             'row_hash' => $hash,
             'created_at' => now(),
             'updated_at' => now(),
