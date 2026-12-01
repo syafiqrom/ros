@@ -5,6 +5,7 @@ namespace App\Models;
 use Database\Factories\VehicleFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Vehicle extends Model
@@ -24,4 +25,9 @@ class Vehicle extends Model
         'cost_per_hour',
         'status',
     ];
+
+    public function logsheets(): HasMany
+    {
+        return $this->hasMany(Logsheet::class);
+    }
 }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\KpiController;
+use App\Http\Controllers\LogsheetController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VehicleController;
@@ -21,6 +22,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('orders/import/{id}/status', [OrderController::class, 'importStatus'])
         ->name('orders.import.status');
     Route::get('orders/map', [OrderController::class, 'map'])->name('orders.map');
+
+    Route::get('logsheets', [LogsheetController::class, 'index'])->name('logsheets.index');
+    Route::get('logsheets/create', [LogsheetController::class, 'create'])->name('logsheets.create');
+    Route::post('logsheets', [LogsheetController::class, 'store'])->name('logsheets.store');
 });
 
 require __DIR__.'/settings.php';

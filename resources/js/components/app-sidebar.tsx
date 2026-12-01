@@ -6,6 +6,8 @@ import {
     Users,
     Truck,
     Package,
+    Sheet,
+    ListCheck,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
@@ -24,6 +26,7 @@ import { dashboard } from '@/routes';
 import { index as vehicles } from '@/routes/vehicles';
 import { index as users } from '@/routes/users';
 import { index as orders } from '@/routes/orders';
+import { index as logsheets } from '@/routes/logsheets';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -33,7 +36,22 @@ const mainNavItems: NavItem[] = [
         icon: LayoutGrid,
     },
     {
-        title: 'Vehicles',
+        title: 'Order',
+        href: orders(),
+        icon: Package,
+    },
+    {
+        title: 'Logsheet',
+        href: logsheets(),
+        icon: Sheet,
+    },
+    {
+        title: 'Jobs',
+        href: orders(),
+        icon: ListCheck,
+    },
+    {
+        title: 'Trucks',
         href: vehicles(),
         icon: Truck,
     },
@@ -44,11 +62,6 @@ const managerNavItems: NavItem[] = [
         title: 'Users',
         href: users(),
         icon: Users,
-    },
-    {
-        title: 'Order',
-        href: orders(),
-        icon: Package,
     },
 ];
 
