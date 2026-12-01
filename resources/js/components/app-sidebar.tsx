@@ -27,6 +27,7 @@ import { index as vehicles } from '@/routes/vehicles';
 import { index as users } from '@/routes/users';
 import { index as orders } from '@/routes/orders';
 import { index as logsheets } from '@/routes/logsheets';
+import { index as joborders } from '@/routes/joborders';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -47,7 +48,7 @@ const mainNavItems: NavItem[] = [
     },
     {
         title: 'Jobs',
-        href: orders(),
+        href: joborders(),
         icon: ListCheck,
     },
     {

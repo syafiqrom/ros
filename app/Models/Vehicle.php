@@ -6,6 +6,7 @@ use Database\Factories\VehicleFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Vehicle extends Model
@@ -29,5 +30,10 @@ class Vehicle extends Model
     public function logsheets(): HasMany
     {
         return $this->hasMany(Logsheet::class);
+    }
+
+    public function jobOrders(): HasManyThrough
+    {
+        return $this->hasManyThrough(JobOrder::class, Logsheet::class);
     }
 }

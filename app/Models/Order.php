@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Order extends Model
 {
@@ -19,4 +20,9 @@ class Order extends Model
         'status',
         'row_hash',
     ];
+
+    public function jobOrder(): HasOne
+    {
+        return $this->hasOne(JobOrder::class);
+    }
 }

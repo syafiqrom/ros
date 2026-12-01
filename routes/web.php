@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\JobOrderController;
 use App\Http\Controllers\KpiController;
 use App\Http\Controllers\LogsheetController;
 use App\Http\Controllers\OrderController;
@@ -26,6 +27,10 @@ Route::middleware(['auth'])->group(function () {
     Route::get('logsheets', [LogsheetController::class, 'index'])->name('logsheets.index');
     Route::get('logsheets/create', [LogsheetController::class, 'create'])->name('logsheets.create');
     Route::post('logsheets', [LogsheetController::class, 'store'])->name('logsheets.store');
+
+    Route::get('joborders', [JobOrderController::class, 'index'])->name('joborders.index');
+    Route::get('joborders/create', [JobOrderController::class, 'create'])->name('joborders.create');
+    Route::post('joborders', [JobOrderController::class, 'store'])->name('joborders.store');
 });
 
 require __DIR__.'/settings.php';
