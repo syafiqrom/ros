@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\JobOrderController;
 use App\Http\Controllers\KpiController;
+use App\Http\Controllers\LocationController;
 use App\Http\Controllers\LogsheetController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\UserController;
@@ -14,6 +15,7 @@ Route::middleware(['auth'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
     Route::resource('users', UserController::class);
     Route::resource('vehicles', VehicleController::class);
+    Route::resource('locations', LocationController::class)->only(['index']);
 
     Route::get('kpi', [KpiController::class, 'index'])->name('kpi.index');
     Route::post('kpi', [KpiController::class, 'store'])->name('kpi.store');
