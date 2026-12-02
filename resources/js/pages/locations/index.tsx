@@ -63,7 +63,7 @@ export default function LocationsPage({
     const zoneOptions = React.useMemo(() => {
         const result: string[] = [];
         for (const location of locations) {
-            if (location.zone && !zones.includes(location.zone)) {
+            if (location.zone && !result.includes(location.zone)) {
                 result.push(location.zone);
             }
         }
@@ -81,59 +81,49 @@ export default function LocationsPage({
                         automatically from the imported address.
                     </p>
                 </div>
-                <div className="grid gap-4 lg:grid-cols-5">
-                    <div className="min-w-0 lg:col-span-3">
-                        <DataTable
-                            columns={columns}
-                            data={filteredLocations}
-                            filterColumn="name"
-                            filterPlaceholder="Search locations..."
-                            filters={
-                                <>
-                                    <Tabs
-                                        value={status}
-                                        onValueChange={setStatus}
-                                    >
-                                        <TabsList>
-                                            <TabsTrigger value="all">
-                                                All
-                                            </TabsTrigger>
-                                            {PIN_STATUSES.map((pinStatus) => (
-                                                <TabsTrigger
-                                                    key={pinStatus}
-                                                    value={pinStatus}
-                                                >
-                                                    {
-                                                        pinStatusBadge[
-                                                            pinStatus
-                                                        ].label
-                                                    }
-                                                    <span className="ml-1 text-muted-foreground">
-                                                        ({counts[pinStatus]})
-                                                    </span>
-                                                </TabsTrigger>
-                                            ))}
-                                        </TabsList>
-                                    </Tabs>
 
-                                    <ContactFilterMenu
-                                        value={contact}
-                                        onChange={setContact}
-                                    />
-                                    <ZoneFilterMenu
-                                        zones={zoneOptions}
-                                        selected={zones}
-                                        onChange={setZones}
-                                    />
-                                </>
-                            }
-                        />
-                    </div>
+                <DataTable
+                    columns={columns}
+                    data={filteredLocations}
+                    filterColumn="name"
+                    filterPlaceholder="Search locations..."
+                    filters={
+                        <>
+                            <Tabs value={status} onValueChange={setStatus}>
+                                <TabsList>
+                                    <TabsTrigger value="all">All</TabsTrigger>
+                                    {PIN_STATUSES.map((pinStatus) => (
+                                        <TabsTrigger
+                                            key={pinStatus}
+                                            value={pinStatus}
+                                        >
+                                            {pinStatusBadge[pinStatus].label}
+                                            <span className="ml-1 text-muted-foreground">
+                                                ({counts[pinStatus]})
+                                            </span>
+                                        </TabsTrigger>
+                                    ))}
+                                </TabsList>
+                            </Tabs>
 
-                    <div className="flex min-h-[400px] items-center justify-center rounded-xl border border-dashed text-sm text-muted-foreground lg:col-span-2">
-                        Map with verified, auto-placed, and needs-review pins
-                    </div>
-                </div>
+                            <ContactFilterMenu
+                                value={contact}
+                                onChange={setContact}
+                            />
+                            <ZoneFilterMenu
+                                zones={zoneOptions}
+                                selected={zones}
+                                onChange={setZones}
+                            />
+                        </>
+                    }
+                    aside={
+                        <div className="flex min-h-[400px] items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground lg:w-[30%]">
+                            Map with verified, auto-placed, and needs-review
+                            pins
+                        </div>
+                    }
+                />
             </div>
         </>
     );

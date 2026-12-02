@@ -15,7 +15,10 @@ Route::middleware(['auth'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
     Route::resource('users', UserController::class);
     Route::resource('vehicles', VehicleController::class);
-    Route::resource('locations', LocationController::class)->only(['index']);
+    
+    Route::get('locations', [LocationController::class, 'index'])->name('locations.index');
+    Route::get('locations/{location}/edit', [LocationController::class, 'edit'])->name('locations.edit');
+    Route::put('locations/{location}', [LocationController::class, 'update'])->name('locations.update');
 
     Route::get('kpi', [KpiController::class, 'index'])->name('kpi.index');
     Route::post('kpi', [KpiController::class, 'store'])->name('kpi.store');

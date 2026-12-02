@@ -6,6 +6,8 @@ import { Badge } from '@/components/reui/badge';
 import { Button } from '@/components/ui/button';
 import { type DataTableFeatures } from '@/components/ui/data-table-features';
 import type { ComponentProps } from 'react';
+import { Link } from '@inertiajs/react';
+import { edit } from '@/routes/locations';
 
 export type Location = {
     id: number;
@@ -33,7 +35,7 @@ export function getPinStatus(location: Location): PinsStatus {
 }
 
 export function needsContact(location: Location): boolean {
-    return !location.phone || !location.phone2;
+    return !location.contact_name && !location.phone || !location.phone2;
 } //rule
 
 type BadgeVariant = ComponentProps<typeof Badge>['variant'];
@@ -68,6 +70,11 @@ export const columns = columnHelper.columns([
                 <ArrowUpDown className="ml-2 h-4 w-4" />
             </Button>
         ),
+        cell: ({ row }) => (
+            <Link href={edit(row.original.id)} className="font-medium hover:underline">
+                {row.original.name}
+            </Link>
+        ),
     }),
     columnHelper.display({
         id: 'address',
@@ -90,20 +97,14 @@ export const columns = columnHelper.columns([
             const location = row.original;
 
             if (needsContact(location)) {
-                return (
-                    <div className="flex flex-col items-start gap-1">
-                        {location.contact_name && (
-                            <span>{location.contact_name}</span>
-                        )}
-                        <Badge variant="warning-light">Needs contact</Badge>
-                    </div>
-                );
+                return <Badge variant="warning-light">Needs contact</Badge>;
             }
+
             return (
                 <div className="flex flex-col">
-                    <span>{location.contact_name ?? '-'}</span>
+                    <span>{location.contact_name ?? '—'}</span>
                     <span className="text-sm text-muted-foreground">
-                        {location.phone ?? location.phone2}
+                        {location.phone ?? location.phone2 ?? 'No phone'}
                     </span>
                 </div>
             );
