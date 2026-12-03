@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -40,5 +43,49 @@ class Location extends Model
     public function contactUpdater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'contact_updated_by');
+    }
+
+    public function aliases(): HasMany
+    {
+        return $this->hasMany(LocationAlias::class);
+    }
+
+    /**
+     * Fingerprint used to recognise the same DO address on future imports.
+     * Only ignores case, extra spaces and trailing commas/full stops.
+     */
+    public static function hashAddress(?string ...$parts): string
+    {
+        $normalized = collect($parts)
+            ->map(fn (?string $part) => Str::of($part ?? '')->upper()->squish()->rtrim(' ,.')->value())
+            ->implode('|');
+
+        return sha1($normalized);
+    }
+
+    public static function findOrCreateForOrder(Order $order): self
+    {
+        $hash = self::hashAddress($order->name, $order->addr1, $order->addr2, $order->city);
+
+        $existing = self::whereRelation('aliases', 'address_hash', $hash)->first();
+
+        if ($existing) {
+            return $existing;
+        }
+
+        return DB::transaction(function () use ($order, $hash) {
+            $location = self::create([
+                'name' => $order->name,
+                'addr1' => $order->addr1,
+                'addr2' => $order->addr2,
+                'city' => $order->city,
+                'region' => $order->region,
+                'zone' => $order->tzone,
+            ]);
+
+            $location->aliases()->create(['address_hash' => $hash]);
+
+            return $location;
+        });
     }
 }

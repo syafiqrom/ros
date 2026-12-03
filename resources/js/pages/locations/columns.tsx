@@ -35,7 +35,7 @@ export function getPinStatus(location: Location): PinsStatus {
 }
 
 export function needsContact(location: Location): boolean {
-    return !location.contact_name && !location.phone || !location.phone2;
+    return (!location.contact_name && !location.phone) || !location.phone2;
 } //rule
 
 type BadgeVariant = ComponentProps<typeof Badge>['variant'];
@@ -71,7 +71,10 @@ export const columns = columnHelper.columns([
             </Button>
         ),
         cell: ({ row }) => (
-            <Link href={edit(row.original.id)} className="font-medium hover:underline">
+            <Link
+                href={edit(row.original.id)}
+                className="font-medium hover:underline"
+            >
                 {row.original.name}
             </Link>
         ),

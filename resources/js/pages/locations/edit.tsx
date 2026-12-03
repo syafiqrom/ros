@@ -32,6 +32,7 @@ function TextField({
     value,
     onChange,
     error,
+    required,
     ...inputProps
 }: {
     id: string;
@@ -42,12 +43,16 @@ function TextField({
 } & Omit<React.ComponentProps<typeof Input>, 'id' | 'value' | 'onChange'>) {
     return (
         <Field data-invalid={!!error}>
-            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+            <FieldLabel htmlFor={id}>
+                {label}
+                {required && <span className="text-destructive">*</span>}
+            </FieldLabel>
             <Input
                 id={id}
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
                 aria-invalid={!!error}
+                required={required}
                 {...inputProps}
             />
             {error && <FieldError>{error}</FieldError>}
@@ -108,10 +113,7 @@ export default function EditLocation({
                     </div>
                 </div>
 
-                <form
-                    onSubmit={submit}
-                    className="max-w-2xl"
-                >
+                <form onSubmit={submit} className="max-w-2xl">
                     <Card className="overflow-visible pb-0">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2">
@@ -131,30 +133,41 @@ export default function EditLocation({
                                 <TextField
                                     id="addr1"
                                     label="Address line 1"
+                                    required
                                     value={data.addr1}
-                                    onChange={(value) => setData('addr1', value)}
+                                    onChange={(value) =>
+                                        setData('addr1', value)
+                                    }
                                     error={errors.addr1}
                                 />
                                 <TextField
                                     id="addr2"
                                     label="Address line 2"
                                     value={data.addr2}
-                                    onChange={(value) => setData('addr2', value)}
+                                    onChange={(value) =>
+                                        setData('addr2', value)
+                                    }
                                     error={errors.addr2}
                                 />
                                 <div className="grid grid-cols-2 gap-4">
                                     <TextField
                                         id="city"
                                         label="City"
+                                        required
                                         value={data.city}
-                                        onChange={(value) => setData('city', value)}
+                                        onChange={(value) =>
+                                            setData('city', value)
+                                        }
                                         error={errors.city}
                                     />
                                     <TextField
                                         id="region"
                                         label="Region"
+                                        required
                                         value={data.region}
-                                        onChange={(value) => setData('region', value)}
+                                        onChange={(value) =>
+                                            setData('region', value)
+                                        }
                                         error={errors.region}
                                     />
                                 </div>
@@ -165,7 +178,9 @@ export default function EditLocation({
                                         type="number"
                                         step="any"
                                         value={data.latitude}
-                                        onChange={(value) => setData('latitude', value)}
+                                        onChange={(value) =>
+                                            setData('latitude', value)
+                                        }
                                         error={errors.latitude}
                                     />
                                     <TextField
@@ -174,7 +189,9 @@ export default function EditLocation({
                                         type="number"
                                         step="any"
                                         value={data.longitude}
-                                        onChange={(value) => setData('longitude', value)}
+                                        onChange={(value) =>
+                                            setData('longitude', value)
+                                        }
                                         error={errors.longitude}
                                     />
                                 </div>
@@ -193,7 +210,9 @@ export default function EditLocation({
                                     id="contact_name"
                                     label="Contact name"
                                     value={data.contact_name}
-                                    onChange={(value) => setData('contact_name', value)}
+                                    onChange={(value) =>
+                                        setData('contact_name', value)
+                                    }
                                     error={errors.contact_name}
                                 />
                                 <TextField
@@ -201,7 +220,9 @@ export default function EditLocation({
                                     label="Phone"
                                     type="tel"
                                     value={data.phone}
-                                    onChange={(value) => setData('phone', value)}
+                                    onChange={(value) =>
+                                        setData('phone', value)
+                                    }
                                     error={errors.phone}
                                 />
                                 <TextField
@@ -210,14 +231,17 @@ export default function EditLocation({
                                     type="tel"
                                     placeholder="e.g. 03-5122 4410"
                                     value={data.phone2}
-                                    onChange={(value) => setData('phone2', value)}
+                                    onChange={(value) =>
+                                        setData('phone2', value)
+                                    }
                                     error={errors.phone2}
                                 />
                             </FieldGroup>
                             {location.contact_updated_at && (
                                 <p className="mt-4 text-sm text-muted-foreground">
                                     Contact updated by{' '}
-                                    {location.contact_updater?.name ?? 'unknown'}{' '}
+                                    {location.contact_updater?.name ??
+                                        'unknown'}{' '}
                                     · {formatDate(location.contact_updated_at)}
                                 </p>
                             )}
@@ -228,7 +252,10 @@ export default function EditLocation({
                                     Unsaved changes
                                 </span>
                             )}
-                            <Button type="submit" disabled={!isDirty || processing}>
+                            <Button
+                                type="submit"
+                                disabled={!isDirty || processing}
+                            >
                                 Save
                             </Button>
                         </CardFooter>
