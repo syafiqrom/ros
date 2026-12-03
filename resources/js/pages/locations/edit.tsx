@@ -17,11 +17,13 @@ import {
     FieldLabel,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { formatDate } from '@/lib/format';
 import { index as locationsIndex, update } from '@/routes/locations';
 import { getPinStatus, pinStatusBadge, type Location } from './columns';
 
 type LocationDetail = Location & {
+    delivery_note: string | null;
     contact_updated_at: string | null;
     contact_updater: { id: number; name: string } | null;
 };
@@ -79,6 +81,7 @@ export default function EditLocation({
         contact_name: location.contact_name ?? '',
         phone: location.phone ?? '',
         phone2: location.phone2 ?? '',
+        delivery_note: location.delivery_note ?? '',
     });
 
     function submit(e: React.FormEvent) {
@@ -246,6 +249,38 @@ export default function EditLocation({
                                 </p>
                             )}
                         </CardContent>
+
+                        <CardHeader>
+                            <CardTitle>Delivery Note</CardTitle>
+                            <CardDescription>
+                                Shown to the driver. For example the gate to
+                                use, loading bay, or call before arriving.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <Field data-invalid={!!errors.delivery_note}>
+                                <FieldLabel htmlFor="delivery_note">
+                                    Delivery Note
+                                </FieldLabel>
+                                <Textarea
+                                    id="delivery_note"
+                                    rows={3}
+                                    maxLength={1000}
+                                    placeholder="e.g. Use back gate for delivery"
+                                    value={data.delivery_note}
+                                    onChange={(e) =>
+                                        setData('delivery_note', e.target.value)
+                                    }
+                                    aria-invalid={!!errors.delivery_note}
+                                />
+                                {errors.delivery_note && (
+                                    <FieldError>
+                                        {errors.delivery_note}
+                                    </FieldError>
+                                )}
+                            </Field>
+                        </CardContent>
+
                         <CardFooter className="sticky bottom-0 justify-end gap-3 border-t bg-card py-4">
                             {isDirty && (
                                 <span className="mr-auto text-sm text-muted-foreground">

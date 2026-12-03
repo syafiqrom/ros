@@ -1,7 +1,7 @@
 'use client';
 
 import { createColumnHelper } from '@tanstack/react-table';
-import { ArrowUpDown } from 'lucide-react';
+import { ArrowUpDown, PhoneOff } from 'lucide-react';
 import { Badge } from '@/components/reui/badge';
 import { Button } from '@/components/ui/button';
 import { type DataTableFeatures } from '@/components/ui/data-table-features';
@@ -35,7 +35,7 @@ export function getPinStatus(location: Location): PinsStatus {
 }
 
 export function needsContact(location: Location): boolean {
-    return (!location.contact_name && !location.phone) || !location.phone2;
+    return !location.phone && !location.phone2;
 } //rule
 
 type BadgeVariant = ComponentProps<typeof Badge>['variant'];
@@ -44,9 +44,9 @@ export const pinStatusBadge: Record<
     PinsStatus,
     { label: string; variant: BadgeVariant }
 > = {
-    verified: { label: 'Verified', variant: 'success' },
-    auto_placed: { label: 'Auto-placed', variant: 'secondary' },
-    needs_review: { label: 'Needs Review', variant: 'warning' },
+    verified: { label: 'Verified', variant: 'success-light' },
+    auto_placed: { label: 'Auto-placed', variant: 'info-light' },
+    needs_review: { label: 'Needs Review', variant: 'warning-light' },
 };
 
 export const PIN_STATUSES: PinsStatus[] = [
@@ -100,14 +100,21 @@ export const columns = columnHelper.columns([
             const location = row.original;
 
             if (needsContact(location)) {
-                return <Badge variant="warning-light">Needs contact</Badge>;
+                return (
+                    <Badge variant="outline">
+                        <PhoneOff className="mr-1 h-3 w-3" />
+                        Needs contact
+                    </Badge>
+                );
             }
 
             return (
                 <div className="flex flex-col">
-                    <span>{location.contact_name ?? '—'}</span>
+                    {location.contact_name && (
+                        <span>{location.contact_name}</span>
+                    )}
                     <span className="text-sm text-muted-foreground">
-                        {location.phone ?? location.phone2 ?? 'No phone'}
+                        {location.phone ?? location.phone2}
                     </span>
                 </div>
             );

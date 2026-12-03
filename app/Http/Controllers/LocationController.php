@@ -63,6 +63,7 @@ class LocationController extends Controller
             'contact_name' => ['nullable', 'string', 'max:255'],
             'phone' => $phone,
             'phone2' => $phone,
+            'delivery_note' => ['nullable', 'string', 'max:1000'],
         ];
     }
 }

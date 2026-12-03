@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -87,5 +88,11 @@ class Location extends Model
 
             return $location;
         });
+    }
+
+    // location without a pin. must match getPinStatus() in locations/columns
+    public function scopeNeedsReview(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNull('latitude')->orWhereNull('longitude'));
     }
 }

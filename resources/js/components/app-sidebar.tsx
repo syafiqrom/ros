@@ -62,6 +62,7 @@ const mainNavItems: NavItem[] = [
         title: 'Locations',
         href: locations(),
         icon: MapPinned,
+        badgeKey: 'locations',
     },
 ];
 
