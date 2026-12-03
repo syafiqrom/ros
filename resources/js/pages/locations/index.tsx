@@ -31,11 +31,9 @@ export default function LocationsPage({
     const [zones, setZones] = React.useState<string[]>([]);
     const [status, setStatus] = React.useState<'all' | PinsStatus>('all');
 
-    const filteredLocations = React.useMemo(
+    const matchingLocations = React.useMemo(
         () =>
             locations.filter((location) => {
-                if (status !== 'all' && getPinStatus(location) !== status)
-                    return false;
                 if (contact === 'needs_contact' && !needsContact(location))
                     return false;
                 if (
@@ -45,7 +43,17 @@ export default function LocationsPage({
                     return false;
                 return true;
             }),
-        [locations, status, contact, zones],
+        [locations, contact, zones],
+    );
+
+    const filteredLocations = React.useMemo(
+        () =>
+            status === 'all'
+                ? matchingLocations
+                : matchingLocations.filter(
+                      (location) => getPinStatus(location) === status,
+                  ),
+        [matchingLocations, status],
     );
 
     const counts = React.useMemo(() => {
@@ -54,11 +62,11 @@ export default function LocationsPage({
             auto_placed: 0,
             verified: 0,
         };
-        for (const location of locations) {
+        for (const location of matchingLocations) {
             result[getPinStatus(location)]++;
         }
         return result;
-    }, [locations]);
+    }, [matchingLocations]);
 
     const zoneOptions = React.useMemo(() => {
         const result: string[] = [];
@@ -91,7 +99,12 @@ export default function LocationsPage({
                         <>
                             <Tabs value={status} onValueChange={setStatus}>
                                 <TabsList>
-                                    <TabsTrigger value="all">All</TabsTrigger>
+                                    <TabsTrigger value="all">
+                                        All
+                                        <span className="ml-1 text-muted-foreground">
+                                            ({matchingLocations.length})
+                                        </span>
+                                    </TabsTrigger>
                                     {PIN_STATUSES.map((pinStatus) => (
                                         <TabsTrigger
                                             key={pinStatus}
