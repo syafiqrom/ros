@@ -88,7 +88,7 @@ class OrderImport implements ShouldQueue, ToModel, WithBatchInserts, WithChunkRe
 
         // link the row to its customer location (reuse if this DO address was seen before)
         // runs after skip checks above, so skipped rows never create locations
-        $order->location_id = Location::findOrCreateForOrder($order)->id;
+        $order->location_id = Location::findOrCreateForOrder($order, $this->importId)->id;
 
         return $order;
     }

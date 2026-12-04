@@ -24,6 +24,7 @@ export type Location = {
     contact_name: string | null;
     phone: string | null;
     phone2: string | null;
+    import_id: string | null;
 };
 export type PinsStatus = 'verified' | 'auto_placed' | 'needs_review';
 
@@ -57,7 +58,7 @@ export const PIN_STATUSES: PinsStatus[] = [
 
 const columnHelper = createColumnHelper<DataTableFeatures, Location>();
 
-export const columns = columnHelper.columns([
+export const getColumns = (importId: string | null) => columnHelper.columns([
     columnHelper.accessor('name', {
         header: ({ column }) => (
             <Button
@@ -72,7 +73,7 @@ export const columns = columnHelper.columns([
         ),
         cell: ({ row }) => (
             <Link
-                href={edit(row.original.id)}
+                href={edit(row.original.id, importId ? { query: { import: importId } } : undefined)}
                 className="font-medium hover:underline"
             >
                 {row.original.name}

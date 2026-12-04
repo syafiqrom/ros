@@ -25,6 +25,7 @@ class Location extends Model
         'phone',
         'phone2',
         'delivery_note',
+        'import_id',
     ];
 
     protected function casts(): array
@@ -65,7 +66,7 @@ class Location extends Model
         return sha1($normalized);
     }
 
-    public static function findOrCreateForOrder(Order $order): self
+    public static function findOrCreateForOrder(Order $order, ?string $importId = null): self
     {
         $hash = self::hashAddress($order->name, $order->addr1, $order->addr2, $order->city);
 
@@ -76,7 +77,7 @@ class Location extends Model
         }
 
         try {
-            return DB::transaction(function () use ($order, $hash) {
+            return DB::transaction(function () use ($order, $hash, $importId) {
                 $location = self::create([
                     'name' => $order->name,
                     'addr1' => $order->addr1,
@@ -84,6 +85,7 @@ class Location extends Model
                     'city' => $order->city,
                     'region' => $order->region,
                     'zone' => $order->tzone,
+                    'import_id' => $importId,
                 ]);
 
                 $location->aliases()->create(['address_hash' => $hash]);
@@ -99,6 +101,11 @@ class Location extends Model
     public function scopeNeedsReview(Builder $query): void
     {
         $query->where(fn (Builder $q) => $q->whereNull('latitude')->orWhereNull('longitude'));
+    }
+
+    public function scopeFromImport(Builder $query, string $importID): void
+    {
+        $query->where('import_id', $importID);
     }
 
     public function orders(): HasMany

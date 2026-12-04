@@ -5,25 +5,30 @@ namespace App\Http\Controllers;
 use App\Models\Location;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class LocationController extends Controller
 {
-    public function index(): Response
+    public function index(Request $request): Response
     {
+        $importId = $this->importIdFrom($request);
+
         return Inertia::render('locations/index', [
             'locations' => Location::query()
-                ->select(['id', 'name', 'addr1', 'addr2', 'city', 'region', 'zone', 'latitude', 'longitude', 'verified_by', 'verified_at', 'contact_name', 'phone', 'phone2'])
+                ->select(['id', 'name', 'addr1', 'addr2', 'city', 'region', 'zone', 'latitude', 'longitude', 'verified_by', 'verified_at', 'contact_name', 'phone', 'phone2', 'import_id'])
                 ->orderBy('name')
                 ->get(),
+            'importId' => $importId,
         ]);
     }
 
-    public function edit(Location $location): Response
+    public function edit(Request $request, Location $location): Response
     {
         return Inertia::render('locations/edit', [
-            'location' => $location->load('contactUpdater:id, name'),
+            'location' => $location->load('contactUpdater:id,name'),
+            'importId' => $this->importIdFrom($request),
         ]);
     }
 
@@ -43,7 +48,16 @@ class LocationController extends Controller
 
         $this->toast('success', 'Location saved.');
 
-        return redirect()->route('locations.index');
+        $importId = $this->importIdFrom($request);
+
+        return redirect(route('locations.index', $importId ? ['import' => $importId] : []));
+    }
+
+    private function importIdFrom(Request $request): ?string
+    {
+        $importId = $request->query('import');
+
+        return is_string($importId) && Str::isUuid($importId) ? $importId : null;
     }
 
     /**

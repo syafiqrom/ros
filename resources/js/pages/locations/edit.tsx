@@ -68,8 +68,10 @@ EditLocation.layout = {
 
 export default function EditLocation({
     location,
+    importId,
 }: {
     location: LocationDetail;
+    importId: string | null;
 }) {
     const { data, setData, put, processing, errors, isDirty } = useForm({
         addr1: location.addr1 ?? '',
@@ -84,9 +86,11 @@ export default function EditLocation({
         delivery_note: location.delivery_note ?? '',
     });
 
+    const importQuery = importId ? { query: { import: importId }} : undefined;
+
     function submit(e: React.FormEvent) {
         e.preventDefault();
-        put(update(location.id).url);
+        put(update(location.id, importQuery).url);
     }
 
     const status = pinStatusBadge[getPinStatus(location)];
@@ -100,7 +104,7 @@ export default function EditLocation({
                     <Button
                         variant="outline"
                         size="icon"
-                        render={<Link href={locationsIndex()} />}
+                        render={<Link href={locationsIndex(importQuery)} />}
                     >
                         <ArrowLeft />
                     </Button>
