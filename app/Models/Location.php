@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -74,25 +75,34 @@ class Location extends Model
             return $existing;
         }
 
-        return DB::transaction(function () use ($order, $hash) {
-            $location = self::create([
-                'name' => $order->name,
-                'addr1' => $order->addr1,
-                'addr2' => $order->addr2,
-                'city' => $order->city,
-                'region' => $order->region,
-                'zone' => $order->tzone,
-            ]);
+        try {
+            return DB::transaction(function () use ($order, $hash) {
+                $location = self::create([
+                    'name' => $order->name,
+                    'addr1' => $order->addr1,
+                    'addr2' => $order->addr2,
+                    'city' => $order->city,
+                    'region' => $order->region,
+                    'zone' => $order->tzone,
+                ]);
 
-            $location->aliases()->create(['address_hash' => $hash]);
+                $location->aliases()->create(['address_hash' => $hash]);
 
-            return $location;
-        });
+                return $location;
+            });
+        } catch (UniqueConstraintViolationException) {
+            return self::whereRelation('aliases', 'address_hash', $hash)->first();
+        }
     }
 
     // location without a pin. must match getPinStatus() in locations/columns
     public function scopeNeedsReview(Builder $query): void
     {
         $query->where(fn (Builder $q) => $q->whereNull('latitude')->orWhereNull('longitude'));
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class);
     }
 }
