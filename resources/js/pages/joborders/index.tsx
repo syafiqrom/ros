@@ -5,15 +5,14 @@ import { DataTable } from '@/components/ui/data-table';
 import { index as joborderRoute } from '@/routes/joborders';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DatePicker } from '@/components/date-picker';
-import {
-    Card,
-    CardHeader,
-    CardDescription,
-    CardContent,
-} from '@/components/ui/card';
 import { isSameDay, parseISO } from 'date-fns';
-import { Box, CircleDashed, ClipboardList, Layers } from 'lucide-react';
-import { CardAction } from '@/components/ui/card';
+import { Columns3 } from 'lucide-react';
+import {
+    DropdownMenu,
+    DropdownMenuCheckboxItem,
+    DropdownMenuContent,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {
     Select,
     SelectContent,
@@ -55,12 +54,12 @@ export default function JobOrderPage({ joborders }: { joborders: JobOrder[] }) {
             if (
                 date &&
                 !(
-                    row.delivery_date &&
-                    isSameDay(parseISO(row.delivery_date), date)
+                    row.logsheet?.delivery_date &&
+                    isSameDay(parseISO(row.logsheet?.delivery_date), date)
                 )
             )
                 return false;
-            if (zone && row.zone !== zone) return false;
+            if (zone && row.logsheet?.zone !== zone) return false;
             if (status !== 'all' && row.status !== status) return false;
             return true;
         });
@@ -90,8 +89,8 @@ export default function JobOrderPage({ joborders }: { joborders: JobOrder[] }) {
                                     <TabsTrigger value="pending">
                                         Pending
                                     </TabsTrigger>
-                                    <TabsTrigger value="delivered">
-                                        Delivered
+                                    <TabsTrigger value="completed">
+                                        Completed
                                     </TabsTrigger>
                                     <TabsTrigger value="failed">
                                         Failed
@@ -101,18 +100,6 @@ export default function JobOrderPage({ joborders }: { joborders: JobOrder[] }) {
                                     </TabsTrigger>
                                 </TabsList>
                             </Tabs>
-
-                            {/* <Tabs value={batch} onValueChange={setBatch}>
-                                <TabsList>
-                                    <TabsTrigger value="all">All</TabsTrigger>
-                                    <TabsTrigger value="morning">
-                                        Morning
-                                    </TabsTrigger>
-                                    <TabsTrigger value="afternoon">
-                                        Afternoon
-                                    </TabsTrigger>
-                                </TabsList>
-                            </Tabs> */}
 
                             <DatePicker value={date} onChange={setDate} />
 
@@ -137,6 +124,8 @@ export default function JobOrderPage({ joborders }: { joborders: JobOrder[] }) {
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
+
+
                         </>
                     }
                 />

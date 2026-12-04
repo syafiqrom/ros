@@ -27,6 +27,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('logsheets', [LogsheetController::class, 'index'])->name('logsheets.index');
     Route::get('logsheets/create', [LogsheetController::class, 'create'])->name('logsheets.create');
     Route::post('logsheets', [LogsheetController::class, 'store'])->name('logsheets.store');
+    Route::get('logsheets/{logsheet}', [LogsheetController::class, 'show'])->name('logsheets.show');
 
     Route::get('joborders', [JobOrderController::class, 'index'])->name('joborders.index');
     Route::get('joborders/create', [JobOrderController::class, 'create'])->name('joborders.create');

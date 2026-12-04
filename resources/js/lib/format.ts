@@ -52,3 +52,15 @@ export function formatTime(value: string | null | undefined): string {
         timeZone: 'Asia/Kuala_Lumpur',
     });
 }
+
+export function formatDuration(seconds: number | null | undefined): string {
+    if (seconds == null) return '-';
+
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = Math.floor(seconds % 60);
+
+    if (h > 0) return `${h}h ${m}m`;
+    if (m > 0) return `${m}m ${s}s`;
+    return `${s}s`;
+}

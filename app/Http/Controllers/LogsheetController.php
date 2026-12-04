@@ -37,6 +37,20 @@ class LogsheetController extends Controller
             ->with('flash', ['banner' => 'Logsheet created successfully.']);
     }
 
+    public function show(Logsheet $logsheet)
+    {
+        $logsheet->load(['vehicle', 'joborders.order']);
+        $counts = $logsheet->joborders->countBy('status');
+
+        return Inertia::render('logsheets/show', [
+            'logsheet' => $logsheet,
+            'pending_count' => $counts->get('pending', 0),
+            'completed_count' => $counts->get('completed', 0),
+            'failed_count' => $counts->get('failed', 0),
+            'cancelled_count' => $counts->get('cancelled', 0),
+        ]);
+    }
+
     private function rules(?Logsheet $logsheet = null): array
     {
         return [

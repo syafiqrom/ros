@@ -13,7 +13,7 @@ class JobOrderController extends Controller
         return Inertia::render('joborders/index', [
             'joborders' => JobOrder::with([
                 'order:id,vbeln,name,addr2',
-                'logsheet:id,code,delivery_date,zone,vehicle_id',
+                'logsheet:id,code,delivery_date,zone,vehicle_id,batch',
                 'logsheet.vehicle:id,plate_number',
             ])
                 ->latest('created_at')

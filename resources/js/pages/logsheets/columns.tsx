@@ -7,6 +7,7 @@ import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { formatDate, formatTime } from '@/lib/format';
 import { Progress } from '@/components/ui/progress';
+import { show } from '@/routes/logsheets';
 
 import { type DataTableFeatures } from '@/components/ui/data-table-features';
 
@@ -131,8 +132,7 @@ export const columns = columnHelper.columns([
             return (
                 <div>
                     <Button variant="ghost" size="icon">
-                        {/* <Link href={show(logsheet.id)}> */}
-                        <Link href={`/logsheets/${logsheet.id}`}>
+                        <Link href={show(logsheet.id)}>
                             <Eye className="h-4 w-4" />
                         </Link>
                     </Button>

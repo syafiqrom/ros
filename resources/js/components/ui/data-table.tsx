@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { Link } from "@inertiajs/react"
+import { ColumnDropdown } from "./column-dropdown"
 import {
     useTable,
     type ColumnDef,
@@ -158,28 +159,7 @@ export function DataTable<TData extends RowData>({
 
                 {filters}
 
-                <DropdownMenu>
-                    <DropdownMenuTrigger render={<Button variant="outline" className="ml-2" />}>
-                        <Columns3 />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                        {table
-                            .getAllColumns()
-                            .filter((column) => column.getCanHide())
-                            .map((column) => (
-                                <DropdownMenuCheckboxItem
-                                    key={column.id}
-                                    className="capitalize"
-                                    checked={column.getIsVisible()}
-                                    onCheckedChange={(value) =>
-                                        column.toggleVisibility(!!value)
-                                    }
-                                >
-                                    {column.id.replace("_", " ")}
-                                </DropdownMenuCheckboxItem>
-                            ))}
-                    </DropdownMenuContent>
-                </DropdownMenu>
+                <ColumnDropdown table={table} />
 
                 <div className="ml-auto flex items-center gap-2">
                     {toolbar}

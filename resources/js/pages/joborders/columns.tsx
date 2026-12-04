@@ -5,8 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Eye } from 'lucide-react';
 import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-import { formatDate, formatTime } from '@/lib/format';
-import { Progress } from '@/components/ui/progress';
+import { formatDuration, formatTime } from '@/lib/format';
 
 import { type DataTableFeatures } from '@/components/ui/data-table-features';
 
@@ -17,6 +16,7 @@ export type JobOrder = {
         id: number;
         code: string;
         zone: string;
+        batch: string | null;
         delivery_date: string | null;
         vehicle?: { id: number; plate_number: string } | null;
     } | null;
@@ -26,7 +26,7 @@ export type JobOrder = {
     end_time: string | null;
     drive_duration: number | null;
     unload_duration: number | null;
-    status: 'pending' | 'delivered' | 'failed' | 'cancelled';
+    status: 'pending' | 'completed' | 'failed' | 'cancelled';
     reason: string | null;
 };
 
@@ -60,7 +60,14 @@ export const columns = columnHelper.columns([
         id: 'logsheet',
         header: 'Logsheet',
         cell: ({ row }) => (
-            row.original.logsheet?.code
+            <div className="flex flex-col">
+                <span className="font-semibold">
+                    {row.original.logsheet?.code}
+                </span>
+                <span className="text-sm text-muted-foreground capitalize">
+                    {row.original.logsheet?.delivery_date} . {row.original.logsheet?.batch}
+                </span>
+            </div>
         ),
     }),
 
@@ -97,10 +104,22 @@ export const columns = columnHelper.columns([
         },
     }),
 
-    columnHelper.accessor('start_time', { header: 'Start Time' }),
-    columnHelper.accessor('end_time', { header: 'End Time' }),
-    columnHelper.accessor('drive_duration', { header: 'Drive Time' }),
-    columnHelper.accessor('unload_duration', { header: 'Unload Time' }),
+    columnHelper.accessor('start_time', {
+        header: 'Start Time',
+        cell: ({ row }) => formatTime(row.original.start_time),
+    }),
+    columnHelper.accessor('end_time', {
+        header: 'End Time',
+        cell: ({ row }) => formatTime(row.original.end_time),
+    }),
+    columnHelper.accessor('drive_duration', {
+        header: 'Drive Time',
+        cell: ({ row }) => formatDuration(row.original.drive_duration)
+    }),
+    columnHelper.accessor('unload_duration', {
+        header: 'Unload Time',
+        cell: ({ row }) => formatDuration(row.original.unload_duration)
+    }),
 
 
     columnHelper.display({
