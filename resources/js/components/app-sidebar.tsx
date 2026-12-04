@@ -8,6 +8,7 @@ import {
     Package,
     Sheet,
     ListCheck,
+    MapPinned,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
@@ -28,6 +29,7 @@ import { index as users } from '@/routes/users';
 import { index as orders } from '@/routes/orders';
 import { index as logsheets } from '@/routes/logsheets';
 import { index as joborders } from '@/routes/joborders';
+import { index as locations } from '@/routes/locations';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -55,6 +57,12 @@ const mainNavItems: NavItem[] = [
         title: 'Trucks',
         href: vehicles(),
         icon: Truck,
+    },
+    {
+        title: 'Locations',
+        href: locations(),
+        icon: MapPinned,
+        badgeKey: 'locations',
     },
 ];
 

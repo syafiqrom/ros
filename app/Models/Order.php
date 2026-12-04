@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Order extends Model
@@ -16,6 +17,7 @@ class Order extends Model
         'city',
         'region',
         'tzone',
+        'location_id',
         'volum',
         'status',
         'row_hash',
@@ -24,5 +26,10 @@ class Order extends Model
     public function jobOrder(): HasOne
     {
         return $this->hasOne(JobOrder::class);
+    }
+
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class);
     }
 }
