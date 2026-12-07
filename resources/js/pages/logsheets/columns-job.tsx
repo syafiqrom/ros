@@ -35,9 +35,7 @@ export const columns = columnHelper.columns([
     columnHelper.accessor((row) => row.order?.vbeln, {
         id: 'vbeln',
         header: 'DO number',
-        cell: ({ row }) => (
-            row.original.order?.vbeln
-        )
+        cell: ({ row }) => row.original.order?.vbeln,
     }),
 
     columnHelper.accessor((row) => row.order?.name, {
@@ -71,7 +69,6 @@ export const columns = columnHelper.columns([
     columnHelper.accessor('end_time', { header: 'End Time' }),
     columnHelper.accessor('drive_duration', { header: 'Drive Time' }),
     columnHelper.accessor('unload_duration', { header: 'Unload Time' }),
-
 
     columnHelper.display({
         id: 'actions',

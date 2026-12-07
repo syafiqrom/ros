@@ -28,10 +28,13 @@ Route::middleware(['auth'])->group(function () {
     Route::get('logsheets/create', [LogsheetController::class, 'create'])->name('logsheets.create');
     Route::post('logsheets', [LogsheetController::class, 'store'])->name('logsheets.store');
     Route::get('logsheets/{logsheet}', [LogsheetController::class, 'show'])->name('logsheets.show');
+    Route::get('logsheets/{logsheet}/assign', [LogsheetController::class, 'assign'])
+        ->name('logsheets.assign');
+    Route::post('logsheets/{logsheet}/joborders', [JobOrderController::class, 'store'])
+        ->name('logsheets.joborders.store');
 
     Route::get('joborders', [JobOrderController::class, 'index'])->name('joborders.index');
     Route::get('joborders/create', [JobOrderController::class, 'create'])->name('joborders.create');
-    Route::post('joborders', [JobOrderController::class, 'store'])->name('joborders.store');
 });
 
 require __DIR__.'/settings.php';

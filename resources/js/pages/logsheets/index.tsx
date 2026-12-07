@@ -27,33 +27,6 @@ LogsheetPage.layout = {
     breadcrumbs: [{ title: 'Logsheet', href: logsheetRoute() }],
 };
 
-const stats = [
-    {
-        title: 'In progress',
-        value: '7',
-        description: 'of 9 logsheets today',
-        icon: Box,
-    },
-    {
-        title: 'Drops done',
-        value: '30 / 66',
-        description: '45% of today afternoon drops',
-        icon: CircleDashed,
-    },
-    {
-        title: 'Unassigned logsheets',
-        value: '37',
-        description: '41.8 m³ still to plan',
-        icon: ClipboardList,
-    },
-    {
-        title: 'Trucks',
-        value: '8 / 9',
-        description: '1 without logsheet',
-        icon: Layers,
-    },
-];
-
 // TODO replace to truck
 const items = [
     { label: 'Select a zone', value: null },
@@ -72,10 +45,55 @@ const items = [
     { label: 'L13', value: 'L13' },
 ];
 
-export default function LogsheetPage({ logsheets }: { logsheets: Logsheet[] }) {
+type Stats = {
+    ongoing: number;
+    today_total: number;
+    drops_done: number;
+    drops_total: number;
+    unassigned_count: number;
+    unassigned_volume: number;
+    trucks_with_sheet: number;
+    trucks_total: number;
+};
+
+export default function LogsheetPage({
+    logsheets,
+    stats: s,
+}: {
+    logsheets: Logsheet[];
+    stats: Stats;
+}) {
+
     const [date, setDate] = React.useState<Date | undefined>();
     const [status, setStatus] = React.useState('all');
     const [zone, setZone] = React.useState<string | null>(null);
+
+    const stats = [
+        {
+            title: 'Ongoing',
+            value: String(s.ongoing),
+            description: `of ${s.today_total} logsheets today`,
+            icon: Box,
+        },
+        {
+            title: 'Drops done',
+            value: `${s.drops_done} / ${s.drops_total}`,
+            description: `${s.drops_total ? Math.round((s.drops_done / s.drops_total) * 100) : 0}% of today's drops`,
+            icon: CircleDashed,
+        },
+        {
+            title: 'Unassigned jobs',
+            value: String(s.unassigned_count),
+            description: `${s.unassigned_volume.toFixed(1)} m³ still to plan`,
+            icon: ClipboardList,
+        },
+        {
+            title: 'Trucks',
+            value: `${s.trucks_with_sheet} / ${s.trucks_total}`,
+            description: `${s.trucks_total - s.trucks_with_sheet} without logsheet`,
+            icon: Layers,
+        },
+    ];
 
     const filteredLogsheets = React.useMemo(() => {
         return logsheets.filter((row) => {
@@ -141,8 +159,8 @@ export default function LogsheetPage({ logsheets }: { logsheets: Logsheet[] }) {
                                     <TabsTrigger value="ready">
                                         Ready
                                     </TabsTrigger>
-                                    <TabsTrigger value="in_progress">
-                                        In Progress
+                                    <TabsTrigger value="ongoing">
+                                        Ongoing
                                     </TabsTrigger>
                                 </TabsList>
                             </Tabs>

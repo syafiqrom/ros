@@ -16,13 +16,16 @@ export type Logsheet = {
     code: string;
     batch: string;
     vehicle_id: number | string | null;
-    vehicle?: { id: number; plate_number: string } | null;
+    vehicle?: { id: number; plate_number: string, capacity: number } | null;
     zone: string | null;
     delivery_date: string | null;
     load_time: string | null;
     depart_time: string | null;
-    status: 'draft' | 'ready' | 'in_progress' | 'completed' | string;
+    status: 'draft' | 'ready' | 'ongoing' | 'completed' | string;
     notes: string | null;
+    job_orders_count: number;
+    jobs_done_count: number;
+    total_volume: number | null;
 };
 
 const columnHelper = createColumnHelper<DataTableFeatures, Logsheet>();
@@ -85,9 +88,12 @@ export const columns = columnHelper.columns([
         id: 'jobs',
         header: 'Jobs',
         cell: ({ row }) => {
-            // TODO: replace with row.original.jobs_count (use withCount('jobs') in the controller)
-            const value = '9 / 11';
-            return value ? <Badge variant="secondary">{value}</Badge> : null;
+            const { jobs_done_count, job_orders_count } = row.original;
+            return (
+                <Badge variant="secondary">
+                    {jobs_done_count} / {job_orders_count}
+                </Badge>
+            );
         },
     }),
 
@@ -95,15 +101,33 @@ export const columns = columnHelper.columns([
         id: 'volume',
         header: 'Volume (m³)',
         cell: ({ row }) => {
-            // TODO: replace with real values (e.g. row.original.total_volume / row.original.vehicle?.capacity)
-            const used = 5.6;
-            const capacity = 18;
-            const percent = Math.round((used / capacity) * 100);
+            const used = Number(row.original.total_volume ?? 0);
+            const capacity = Number(row.original.vehicle?.capacity ?? 0);
+            const percent = capacity > 0 ? Math.min(100, Math.round((used / capacity) * 100)) : 0;
 
             return (
                 <div className="flex min-w-32 flex-col gap-1">
                     <span className="text-sm">
-                        {used} / {capacity} m³
+                        {used.toFixed(1)} / {capacity || '–'} m³
+                    </span>
+                    <Progress value={percent} className="w-full max-w-sm" />
+                </div>
+            );
+        },
+    }),
+
+    columnHelper.display({
+        id: 'volume',
+        header: 'Volume (m³)',
+        cell: ({ row }) => {
+            const used = Number(row.original.total_volume ?? 0);
+            const capacity = Number(row.original.vehicle?.capacity ?? 0);
+            const percent = capacity > 0 ? Math.min(100, Math.round((used / capacity) * 100)) : 0;
+
+            return (
+                <div className="flex min-w-32 flex-col gap-1">
+                    <span className="text-sm">
+                        {used.toFixed(1)} / {capacity || '–'} m³
                     </span>
                     <Progress value={percent} className="w-full max-w-sm" />
                 </div>

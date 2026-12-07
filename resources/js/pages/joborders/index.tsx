@@ -6,13 +6,6 @@ import { index as joborderRoute } from '@/routes/joborders';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DatePicker } from '@/components/date-picker';
 import { isSameDay, parseISO } from 'date-fns';
-import { Columns3 } from 'lucide-react';
-import {
-    DropdownMenu,
-    DropdownMenuCheckboxItem,
-    DropdownMenuContent,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import {
     Select,
     SelectContent,
@@ -124,8 +117,6 @@ export default function JobOrderPage({ joborders }: { joborders: JobOrder[] }) {
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
-
-
                         </>
                     }
                 />

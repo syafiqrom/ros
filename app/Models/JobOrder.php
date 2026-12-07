@@ -13,6 +13,8 @@ class JobOrder extends Model
     protected $fillable = [
         'order_id',
         'logsheet_id',
+        'vbeln',
+        'volume',
         'start_time',
         'end_time',
         'drive_duration',

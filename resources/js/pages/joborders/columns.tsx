@@ -36,9 +36,7 @@ export const columns = columnHelper.columns([
     columnHelper.accessor((row) => row.order?.vbeln, {
         id: 'vbeln',
         header: 'DO number',
-        cell: ({ row }) => (
-            row.original.order?.vbeln
-        )
+        cell: ({ row }) => row.original.order?.vbeln,
     }),
 
     columnHelper.accessor((row) => row.order?.name, {
@@ -65,7 +63,8 @@ export const columns = columnHelper.columns([
                     {row.original.logsheet?.code}
                 </span>
                 <span className="text-sm text-muted-foreground capitalize">
-                    {row.original.logsheet?.delivery_date} . {row.original.logsheet?.batch}
+                    {row.original.logsheet?.delivery_date} .{' '}
+                    {row.original.logsheet?.batch}
                 </span>
             </div>
         ),
@@ -79,7 +78,9 @@ export const columns = columnHelper.columns([
                 <span className="font-semibold">
                     {row.original.logsheet?.vehicle?.plate_number}
                 </span>
-                <span className="text-sm text-muted-foreground">On the road</span>
+                <span className="text-sm text-muted-foreground">
+                    On the road
+                </span>
             </div>
         ),
     }),
@@ -87,9 +88,7 @@ export const columns = columnHelper.columns([
     columnHelper.accessor((row) => row.logsheet?.zone, {
         id: 'zone',
         header: 'Zone',
-        cell: ({ row }) => (
-            row.original.logsheet?.zone
-        ),
+        cell: ({ row }) => row.original.logsheet?.zone,
     }),
 
     columnHelper.accessor('status', {
@@ -114,13 +113,12 @@ export const columns = columnHelper.columns([
     }),
     columnHelper.accessor('drive_duration', {
         header: 'Drive Time',
-        cell: ({ row }) => formatDuration(row.original.drive_duration)
+        cell: ({ row }) => formatDuration(row.original.drive_duration),
     }),
     columnHelper.accessor('unload_duration', {
         header: 'Unload Time',
-        cell: ({ row }) => formatDuration(row.original.unload_duration)
+        cell: ({ row }) => formatDuration(row.original.unload_duration),
     }),
-
 
     columnHelper.display({
         id: 'actions',

@@ -175,7 +175,7 @@ export default function CreateLogsheet({
                                                             )
                                                         ) : (
                                                             <span>
-                                                                Pick a date
+                                                                Select a date
                                                             </span>
                                                         )}
                                                         <ChevronDownIcon data-icon="inline-end" />

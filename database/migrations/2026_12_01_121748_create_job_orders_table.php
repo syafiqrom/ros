@@ -15,6 +15,8 @@ return new class extends Migration
             $table->id();
             $table->foreignId('order_id')->constrained('orders');
             $table->foreignId('logsheet_id')->constrained('logsheets');
+            $table->string('vbeln');
+            $table->decimal('volume')->default(0);
             $table->time('start_time')->nullable();
             $table->time('end_time')->nullable();
             $table->integer('drive_duration')->nullable();

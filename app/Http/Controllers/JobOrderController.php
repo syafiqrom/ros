@@ -3,6 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\JobOrder;
+use App\Models\Logsheet;
+use App\Models\Order;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,11 +25,33 @@ class JobOrderController extends Controller
         ]);
     }
 
-    public function store(StoreJobOrderRequest $request): RedirectResponse
+    public function store(Request $request, Logsheet $logsheet)
     {
-        // $joborder = JobOrder::create($request->validated());
+        $data = $request->validate([
+            'order_ids' => ['required', 'array', 'min:1'],
+            'order_ids.*' => ['integer', 'distinct', 'exists:orders,id'],
+        ]);
 
-        // return redirect()->route('joborders.index')
-        //     ->with('success', 'JobOrder created successfully');
+        DB::transaction(function () use ($data, $logsheet) {
+            $orders = Order::whereIn('id', $data['order_ids'])
+                ->where('tzone', $logsheet->zone) // keep orders inside the logsheet's zone
+                ->whereDoesntHave('jobOrder')
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($orders as $order) {
+                JobOrder::create([
+                    'logsheet_id' => $logsheet->id,
+                    'order_id' => $order->id,
+                    'vbeln' => $order->vbeln,
+                    'volume' => $order->volum,
+                    'status' => 'pending',
+                ]);
+
+                $order->update(['status' => 'assigned']);
+            }
+        });
+
+        return back()->with('success', 'Orders added to logsheet.');
     }
 }

@@ -1,5 +1,5 @@
 import { Head } from '@inertiajs/react';
-import { columns, type JobOrder } from './columns-show';
+import { columns, type JobOrder } from './columns-job';
 import { DataTable } from '@/components/ui/data-table';
 import { index as logsheetRoute } from '@/routes/logsheets';
 import {
@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/card';
 import { CircleDashed, SquareCheckBig, ArchiveX, OctagonX } from 'lucide-react';
 
-type LogsheetWithJobOrders = {
+type Logsheet = {
     id: number;
     code: string;
     zone: string;
@@ -22,7 +22,7 @@ type LogsheetWithJobOrders = {
 };
 
 type Props = {
-    logsheet: LogsheetWithJobOrders;
+    logsheet: Logsheet;
     pending_count: number;
     completed_count: number;
     failed_count: number;
@@ -50,7 +50,8 @@ export default function ShowLogsheet({
                 <div>
                     <h1 className="text-2xl font-bold">{logsheet.code}</h1>
                     <p className="text-muted-foreground">
-                        {logsheet.vehicle?.plate_number} - {logsheet.delivery_date}
+                        {logsheet.vehicle?.plate_number} -{' '}
+                        {logsheet.delivery_date}
                     </p>
                 </div>
 
@@ -78,7 +79,7 @@ export default function ShowLogsheet({
     );
 }
 
-ShowLogsheet.layout = (props: { logsheet: LogsheetWithJobOrders }) => ({
+ShowLogsheet.layout = (props: { logsheet: Logsheet }) => ({
     breadcrumbs: [
         { title: 'Logsheets', href: logsheetRoute() },
         { title: props.logsheet.code, href: '#' },

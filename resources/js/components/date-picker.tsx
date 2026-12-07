@@ -20,7 +20,7 @@ interface DatePickerProps {
 export function DatePicker({
     value,
     onChange,
-    placeholder = 'Pick a date',
+    placeholder = 'Select a date',
 }: DatePickerProps) {
     return (
         <div className="flex items-center gap-1">

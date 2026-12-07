@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\JobOrder;
 use App\Models\Logsheet;
+use App\Models\Order;
 use App\Models\Vehicle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -14,10 +16,38 @@ class LogsheetController extends Controller
 {
     public function index(): Response
     {
+        $logsheets = Logsheet::query()
+            ->whereIn('status', ['draft', 'ready', 'ongoing'])
+            ->with('vehicle:id,plate_number,capacity_cubic_meter')
+            ->withCount([
+                'jobOrders',
+                'jobOrders as jobs_done_count' => fn ($q) => $q->where('status', 'completed'),
+            ])
+            ->withSum('jobOrders as total_volume', 'volume')
+            ->latest('delivery_date')
+            ->get();
+
+        // Stats use ALL of today's logsheets, including completed ones
+        $todays = Logsheet::query()
+            ->whereDate('delivery_date', today())
+            ->withCount([
+                'jobOrders',
+                'jobOrders as jobs_done_count' => fn ($q) => $q->where('status', 'completed'),
+            ])
+            ->get();
+
         return Inertia::render('logsheets/index', [
-            'logsheets' => Logsheet::with('vehicle:id,plate_number')
-                ->latest('delivery_date')
-                ->get(),
+            'logsheets' => $logsheets,
+            'stats' => [
+                'ongoing' => $todays->where('status', 'ongoing')->count(),
+                'today_total' => $todays->count(),
+                'drops_done' => (int) $todays->sum('jobs_done_count'),
+                'drops_total' => (int) $todays->sum('job_orders_count'),
+                'unassigned_count' => JobOrder::whereNull('logsheet_id')->count(),
+                'unassigned_volume' => (float) JobOrder::whereNull('logsheet_id')->sum('volume'),
+                'trucks_with_sheet' => $todays->pluck('vehicle_id')->filter()->unique()->count(),
+                'trucks_total' => Vehicle::count(),
+            ],
         ]);
     }
 
@@ -51,6 +81,25 @@ class LogsheetController extends Controller
         ]);
     }
 
+    public function assign(Logsheet $logsheet)
+    {
+        $logsheet->load('vehicle');
+
+        $jobs_in_logsheet = JobOrder::with('order')
+            ->where('logsheet_id', $logsheet->id)
+            ->get();
+
+        $orders_in_zone = Order::where('tzone', $logsheet->zone)
+            ->where('status', 'unassigned')
+            ->get();
+
+        return Inertia::render('logsheets/assign', [
+            'logsheet' => $logsheet,
+            'jobs_in_logsheet' => $jobs_in_logsheet,
+            'orders_in_zone' => $orders_in_zone,
+        ]);
+    }
+
     private function rules(?Logsheet $logsheet = null): array
     {
         return [
@@ -60,7 +109,7 @@ class LogsheetController extends Controller
             'zone' => 'required|string|max:255',
             'load_time' => 'required|date_format:H:i',
             'depart_time' => 'required|date_format:H:i|after:load_time',
-            'status' => ['required', Rule::in(['draft', 'ready', 'in_progress', 'completed'])],
+            'status' => ['required', Rule::in(['draft', 'ready', 'ongoing', 'completed'])],
             'notes' => 'nullable|string|max:255',
             'vehicle_id' => 'nullable|exists:vehicles,id',
         ];
