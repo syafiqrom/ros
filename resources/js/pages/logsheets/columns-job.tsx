@@ -1,11 +1,12 @@
 'use client';
 
+import { show } from '@/routes/joborders';
 import { createColumnHelper } from '@tanstack/react-table';
-import { Badge } from '@/components/ui/badge';
+import type { ComponentProps } from 'react';
+import { Badge } from '@/components/reui/badge';
 import { Eye } from 'lucide-react';
 import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
-
 import { type DataTableFeatures } from '@/components/ui/data-table-features';
 
 export type JobOrder = {
@@ -20,14 +21,39 @@ export type JobOrder = {
         vehicle?: { id: number; plate_number: string } | null;
     } | null;
     order_id: number | null;
-    order?: { id: number; vbeln: string; name: string; addr2: string } | null;
+    vbeln: string;
+    volume: string | null;
+    created_at: string;
+    order?: {
+        id: number;
+        vbeln: string;
+        name: string;
+        addr1: string;
+        addr2: string;
+        city: string;
+        tzone: string;
+    } | null;
     start_time: string | null;
     end_time: string | null;
     drive_duration: number | null;
     unload_duration: number | null;
-    status: 'pending' | 'completed' | 'failed' | 'cancelled';
+    status: 'pending' | 'delivered' | 'failed' | 'cancelled';
     reason: string | null;
 };
+
+export const jobStatusBadge: Record<
+    JobOrder['status'],
+    { label: string; variant: ComponentProps<typeof Badge>['variant'] }
+> = {
+    pending: { label: 'Pending', variant: 'outline' },
+    delivered: { label: 'Delivered', variant: 'success-light' },
+    failed: { label: 'Failed', variant: 'destructive-light' },
+    cancelled: { label: 'Cancelled', variant: 'secondary' },
+};
+
+export function formatTime(time: string | null): string {
+    return time ? time.slice(0, 5) : '—';
+}
 
 const columnHelper = createColumnHelper<DataTableFeatures, JobOrder>();
 
@@ -47,7 +73,7 @@ export const columns = columnHelper.columns([
                     {row.original.order?.name}
                 </span>
                 <span className="text-sm text-muted-foreground">
-                    {row.original.order?.addr2}
+                    {row.original.order?.city}
                 </span>
             </div>
         ),
@@ -56,19 +82,19 @@ export const columns = columnHelper.columns([
     columnHelper.accessor('status', {
         header: 'Status',
         cell: ({ getValue }) => {
-            const value = getValue();
-            return value ? (
-                <Badge variant="secondary" className="capitalize">
-                    {value}
-                </Badge>
-            ) : null;
+            const { label, variant } = jobStatusBadge[getValue()];
+            return <Badge variant={variant}>{label}</Badge>;
         },
     }),
 
-    columnHelper.accessor('start_time', { header: 'Start Time' }),
-    columnHelper.accessor('end_time', { header: 'End Time' }),
-    columnHelper.accessor('drive_duration', { header: 'Drive Time' }),
-    columnHelper.accessor('unload_duration', { header: 'Unload Time' }),
+    columnHelper.accessor('start_time', {
+        header: 'Started',
+        cell: ({ getValue }) => formatTime(getValue()),
+    }),
+    columnHelper.accessor('end_time', {
+        header: 'Finished',
+        cell: ({ getValue }) => formatTime(getValue()),
+    }),
 
     columnHelper.display({
         id: 'actions',
@@ -78,12 +104,16 @@ export const columns = columnHelper.columns([
             const joborder = row.original;
             return (
                 <div>
-                    <Button variant="ghost" size="icon">
-                        {/* <Link href={show(joborder.id)}> */}
-                        <Link href={`/joborders/${joborder.id}`}>
-                            <Eye className="h-4 w-4" />
-                        </Link>
-                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label="View job order"
+                        render={
+                            <Link href={show(joborder.id)}>
+                                <Eye className="h-4 w-4" />
+                            </Link>
+                        }
+                    />
                 </div>
             );
         },

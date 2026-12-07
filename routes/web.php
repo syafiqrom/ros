@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\JobOrderAttachmentController;
 use App\Http\Controllers\JobOrderController;
 use App\Http\Controllers\KpiController;
 use App\Http\Controllers\LocationController;
@@ -15,7 +16,7 @@ Route::middleware(['auth'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
     Route::resource('users', UserController::class);
     Route::resource('vehicles', VehicleController::class);
-    
+
     Route::get('locations', [LocationController::class, 'index'])->name('locations.index');
     Route::get('locations/{location}/edit', [LocationController::class, 'edit'])->name('locations.edit');
     Route::put('locations/{location}', [LocationController::class, 'update'])->name('locations.update');
@@ -40,6 +41,16 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('joborders', [JobOrderController::class, 'index'])->name('joborders.index');
     Route::get('joborders/create', [JobOrderController::class, 'create'])->name('joborders.create');
+    Route::get('joborders/{joborder}', [JobOrderController::class, 'show'])->name('joborders.show');
+
+    Route::post('joborders/{joborder}/attachments', [JobOrderAttachmentController::class, 'store'])
+        ->name('joborders.attachments.store');
+    Route::get('joborders/{joborder}/attachments/{attachment}', [JobOrderAttachmentController::class, 'show'])
+        ->name('joborders.attachments.show')
+        ->scopeBindings();
+    Route::delete('joborders/{joborder}/attachments/{attachment}', [JobOrderAttachmentController::class, 'destroy'])
+        ->name('joborders.attachments.destroy')
+        ->scopeBindings();
 });
 
 require __DIR__.'/settings.php';

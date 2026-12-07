@@ -21,7 +21,7 @@ class LogsheetController extends Controller
             ->with('vehicle:id,plate_number,capacity_cubic_meter')
             ->withCount([
                 'jobOrders',
-                'jobOrders as jobs_done_count' => fn ($q) => $q->where('status', 'completed'),
+                'jobOrders as jobs_done_count' => fn ($q) => $q->where('status', 'delivered'),
             ])
             ->withSum('jobOrders as total_volume', 'volume')
             ->latest('delivery_date')
@@ -32,7 +32,7 @@ class LogsheetController extends Controller
             ->whereDate('delivery_date', today())
             ->withCount([
                 'jobOrders',
-                'jobOrders as jobs_done_count' => fn ($q) => $q->where('status', 'completed'),
+                'jobOrders as jobs_done_count' => fn ($q) => $q->where('status', 'delivered'),
             ])
             ->get();
 
@@ -75,7 +75,7 @@ class LogsheetController extends Controller
         return Inertia::render('logsheets/show', [
             'logsheet' => $logsheet,
             'pending_count' => $counts->get('pending', 0),
-            'completed_count' => $counts->get('completed', 0),
+            'delivered_count' => $counts->get('delivered', 0),
             'failed_count' => $counts->get('failed', 0),
             'cancelled_count' => $counts->get('cancelled', 0),
         ]);

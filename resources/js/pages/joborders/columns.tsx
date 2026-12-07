@@ -26,7 +26,7 @@ export type JobOrder = {
     end_time: string | null;
     drive_duration: number | null;
     unload_duration: number | null;
-    status: 'pending' | 'completed' | 'failed' | 'cancelled';
+    status: 'pending' | 'delivered' | 'failed' | 'cancelled';
     reason: string | null;
 };
 

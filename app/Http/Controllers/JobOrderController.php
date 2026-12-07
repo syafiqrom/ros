@@ -25,6 +25,17 @@ class JobOrderController extends Controller
         ]);
     }
 
+    public function show(JobOrder $joborder): Response
+    {
+        return Inertia::render('joborders/show', [
+            'joborder' => $joborder->load([
+                'order:id,vbeln,name,addr1,addr2,city,tzone',
+                'logsheet:id,code,delivery_date,batch,zone,vehicle_id',
+                'logsheet.vehicle:id,plate_number',
+            ]),
+        ]);
+    }
+
     public function store(Request $request, Logsheet $logsheet)
     {
         $data = $request->validate([
