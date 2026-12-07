@@ -63,7 +63,6 @@ export default function LogsheetPage({
     logsheets: Logsheet[];
     stats: Stats;
 }) {
-
     const [date, setDate] = React.useState<Date | undefined>();
     const [status, setStatus] = React.useState('all');
     const [zone, setZone] = React.useState<string | null>(null);
