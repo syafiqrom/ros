@@ -77,6 +77,7 @@ interface DataTableProps<TData extends RowData> {
     createLabel?: string
     toolbar?: React.ReactNode
     filters?: React.ReactNode
+    aside?: React.ReactNode
 }
 
 interface RowsPerPageProps {
@@ -119,6 +120,7 @@ export function DataTable<TData extends RowData>({
     createLabel,
     toolbar,
     filters,
+    aside,
 }: DataTableProps<TData>) {
     const [sorting, setSorting] = React.useState<SortingState>([])
     const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
@@ -173,6 +175,8 @@ export function DataTable<TData extends RowData>({
                     )}
                 </div>
             </div>
+            <div className="flex flex-col gap-4 lg:flex-row">
+                <div className="min-w-0 flex-1">
 
             <div className="overflow-hidden rounded-md border">
                 <Table>
@@ -279,6 +283,9 @@ export function DataTable<TData extends RowData>({
                         </Pagination>
                     )}
                 </div>
+            </div>
+                </div>
+                {aside}
             </div>
         </div>
     )

@@ -2,6 +2,7 @@
 
 namespace App\Imports;
 
+use App\Models\Location;
 use App\Models\Order;
 use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -79,11 +80,17 @@ class OrderImport implements ShouldQueue, ToModel, WithBatchInserts, WithChunkRe
         }
         $this->seen[$hash] = true;
 
-        return new Order($data + [
+        $order = new Order($data + [
             'row_hash' => $hash,
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+
+        // link the row to its customer location (reuse if this DO address was seen before)
+        // runs after skip checks above, so skipped rows never create locations
+        $order->location_id = Location::findOrCreateForOrder($order, $this->importId)->id;
+
+        return $order;
     }
 
     public function uniqueBy(): string
@@ -93,7 +100,7 @@ class OrderImport implements ShouldQueue, ToModel, WithBatchInserts, WithChunkRe
 
     public function upsertColumns(): array
     {
-        return ['updated_at'];
+        return ['updated_at', 'location_id'];
     }
 
     public function batchSize(): int
