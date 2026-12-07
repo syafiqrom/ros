@@ -194,9 +194,9 @@ export default function CreateLogsheet({
                                                             'delivery_date',
                                                             d
                                                                 ? format(
-                                                                    d,
-                                                                    'yyyy-MM-dd',
-                                                                )
+                                                                      d,
+                                                                      'yyyy-MM-dd',
+                                                                  )
                                                                 : '',
                                                         )
                                                     }

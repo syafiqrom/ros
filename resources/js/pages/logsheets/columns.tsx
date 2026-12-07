@@ -2,12 +2,12 @@
 
 import { createColumnHelper } from '@tanstack/react-table';
 import { Badge } from '@/components/ui/badge';
-import { Eye } from 'lucide-react';
+import { Eye, Pen } from 'lucide-react';
 import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { formatDate, formatTime } from '@/lib/format';
 import { Progress } from '@/components/ui/progress';
-import { show } from '@/routes/logsheets';
+import { show, assign } from '@/routes/logsheets';
 
 import { type DataTableFeatures } from '@/components/ui/data-table-features';
 
@@ -16,12 +16,12 @@ export type Logsheet = {
     code: string;
     batch: string;
     vehicle_id: number | string | null;
-    vehicle?: { id: number; plate_number: string, capacity: number } | null;
+    vehicle?: { id: number; plate_number: string; capacity: number } | null;
     zone: string | null;
     delivery_date: string | null;
     load_time: string | null;
     depart_time: string | null;
-    status: 'draft' | 'ready' | 'ongoing' | 'completed' | string;
+    status: 'draft' | 'ready' | 'ongoing' | 'completed';
     notes: string | null;
     job_orders_count: number;
     jobs_done_count: number;
@@ -103,7 +103,10 @@ export const columns = columnHelper.columns([
         cell: ({ row }) => {
             const used = Number(row.original.total_volume ?? 0);
             const capacity = Number(row.original.vehicle?.capacity ?? 0);
-            const percent = capacity > 0 ? Math.min(100, Math.round((used / capacity) * 100)) : 0;
+            const percent =
+                capacity > 0
+                    ? Math.min(100, Math.round((used / capacity) * 100))
+                    : 0;
 
             return (
                 <div className="flex min-w-32 flex-col gap-1">
@@ -122,7 +125,10 @@ export const columns = columnHelper.columns([
         cell: ({ row }) => {
             const used = Number(row.original.total_volume ?? 0);
             const capacity = Number(row.original.vehicle?.capacity ?? 0);
-            const percent = capacity > 0 ? Math.min(100, Math.round((used / capacity) * 100)) : 0;
+            const percent =
+                capacity > 0
+                    ? Math.min(100, Math.round((used / capacity) * 100))
+                    : 0;
 
             return (
                 <div className="flex min-w-32 flex-col gap-1">
@@ -154,12 +160,20 @@ export const columns = columnHelper.columns([
         cell: ({ row }) => {
             const logsheet = row.original;
             return (
-                <div>
-                    <Button variant="ghost" size="icon">
-                        <Link href={show(logsheet.id)}>
-                            <Eye className="h-4 w-4" />
-                        </Link>
-                    </Button>
+                <div className="flex gap-2">
+                    {logsheet.status === 'completed' ? (
+                        <Button variant="ghost" size="icon" title="View">
+                            <Link href={show(logsheet.id)}>
+                                <Eye className="h-4 w-4" />
+                            </Link>
+                        </Button>
+                    ) : (
+                        <Button variant="ghost" size="icon" title="Edit">
+                            <Link href={assign(logsheet.id)}>
+                                <Pen className="h-4 w-4" />
+                            </Link>
+                        </Button>
+                    )}
                 </div>
             );
         },

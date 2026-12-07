@@ -15,7 +15,7 @@ Route::middleware(['auth'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
     Route::resource('users', UserController::class);
     Route::resource('vehicles', VehicleController::class);
-    
+
     Route::get('locations', [LocationController::class, 'index'])->name('locations.index');
     Route::get('locations/{location}/edit', [LocationController::class, 'edit'])->name('locations.edit');
     Route::put('locations/{location}', [LocationController::class, 'update'])->name('locations.update');

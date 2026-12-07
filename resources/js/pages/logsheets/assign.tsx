@@ -2,6 +2,7 @@ import { Head, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { index as logsheetRoute } from '@/routes/logsheets';
+import { formatDate, formatTime } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
 import {
@@ -32,6 +33,8 @@ type Logsheet = {
     batch: string | null;
     delivery_date: string | null;
     vehicle?: { id: number; plate_number: string } | null;
+    load_time: string | null;
+    depart_time: string | null;
 };
 
 export type JobOrder = {
@@ -123,8 +126,11 @@ export default function AssignLogsheet({
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
                 <div>
                     <h1 className="text-2xl font-bold">{logsheet.code}</h1>
-                    <p className="text-muted-foreground">
-                        {logsheet.vehicle?.plate_number} · {logsheet.delivery_date}
+                    <p className="text-muted-foreground capitalize">
+                        {formatDate(logsheet.delivery_date)} · {logsheet.batch}{' '}
+                        · {logsheet.vehicle?.plate_number} · {logsheet.zone} ·{' '}
+                        {formatTime(logsheet.load_time)} ·{' '}
+                        {formatTime(logsheet.depart_time)} ·{' '}
                     </p>
                 </div>
 
@@ -133,8 +139,8 @@ export default function AssignLogsheet({
                         <CardHeader>
                             <CardTitle>Unassigned Orders</CardTitle>
                             <CardDescription>
-                                {logsheet.delivery_date} · Zone {logsheet.zone} ·{' '}
-                                {orders_in_zone.length} orders
+                                {formatDate(logsheet.delivery_date)} · Zone{' '}
+                                {logsheet.zone} · {orders_in_zone.length} orders
                             </CardDescription>
                         </CardHeader>
 
@@ -172,9 +178,13 @@ export default function AssignLogsheet({
                                                 <label className="flex cursor-pointer items-start gap-3 p-3 hover:bg-muted/50">
                                                     <Checkbox
                                                         className="mt-1"
-                                                        checked={selected.has(order.id)}
+                                                        checked={selected.has(
+                                                            order.id,
+                                                        )}
                                                         onCheckedChange={() =>
-                                                            toggleOrder(order.id)
+                                                            toggleOrder(
+                                                                order.id,
+                                                            )
                                                         }
                                                     />
                                                     <div className="min-w-0 flex-1 space-y-1">
@@ -189,9 +199,9 @@ export default function AssignLogsheet({
                                                         </div>
                                                     </div>
                                                 </label>
-                                                {index < filteredOrders.length - 1 && (
-                                                    <Separator />
-                                                )}
+                                                {index <
+                                                    filteredOrders.length -
+                                                        1 && <Separator />}
                                             </div>
                                         ))
                                     )}
@@ -200,7 +210,9 @@ export default function AssignLogsheet({
                                 <Field orientation="horizontal">
                                     <Button
                                         type="submit"
-                                        disabled={processing || selected.size === 0}
+                                        disabled={
+                                            processing || selected.size === 0
+                                        }
                                     >
                                         {processing
                                             ? 'Adding...'
@@ -223,8 +235,10 @@ export default function AssignLogsheet({
                         <CardHeader>
                             <CardTitle>Jobs in This Logsheet</CardTitle>
                             <CardDescription>
-                                {logsheet.delivery_date}
-                                {logsheet.batch ? ` · ${logsheet.batch}` : ''} ·{' '}
+                                {formatDate(logsheet.delivery_date)}
+                                {logsheet.batch
+                                    ? ` · ${logsheet.batch}`
+                                    : ''} ·{' '}
                                 {jobs_in_logsheet.length} jobs
                             </CardDescription>
                         </CardHeader>
@@ -240,7 +254,6 @@ export default function AssignLogsheet({
                                         No jobs found
                                     </p>
                                 ) : (
-
                                     filteredJobs.map((job, index) => (
                                         <div key={job.id}>
                                             <div className="p-3">
@@ -256,7 +269,8 @@ export default function AssignLogsheet({
                                                     </div>
                                                 </div>
                                             </div>
-                                            {index < filteredJobs.length - 1 && (
+                                            {index <
+                                                filteredJobs.length - 1 && (
                                                 <Separator />
                                             )}
                                         </div>
@@ -265,10 +279,7 @@ export default function AssignLogsheet({
                             </ScrollArea>
 
                             <Field orientation="horizontal">
-                                <Button
-                                    type="button">
-                                    Optimize Route
-                                </Button>
+                                <Button type="button">Optimize Route</Button>
                             </Field>
                         </CardContent>
                     </Card>

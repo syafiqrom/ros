@@ -86,7 +86,7 @@ export default function EditLocation({
         delivery_note: location.delivery_note ?? '',
     });
 
-    const importQuery = importId ? { query: { import: importId }} : undefined;
+    const importQuery = importId ? { query: { import: importId } } : undefined;
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
