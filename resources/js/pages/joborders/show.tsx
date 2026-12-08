@@ -1,16 +1,51 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
+import * as React from 'react';
 import { format, parseISO } from 'date-fns';
 import {
     ArrowLeft,
     CircleCheck,
     CircleX,
     ClipboardList,
+    FileText,
     Play,
+    Upload,
+    X,
     type LucideIcon,
 } from 'lucide-react';
 import { Badge } from '@/components/reui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardAction,
+    CardContent,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import {
+    Attachment,
+    AttachmentAction,
+    AttachmentActions,
+    AttachmentContent,
+    AttachmentDescription,
+    AttachmentMedia,
+    AttachmentTitle,
+    AttachmentTrigger,
+} from '@/components/ui/attachment';
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
+    destroy as destroyAttachment,
+    show as showAttachment,
+    store as storeAttachment,
+} from '@/routes/joborders/attachments';
 import {
     formatTime,
     jobStatusBadge,
@@ -21,12 +56,79 @@ import {
     show as showLogsheet,
 } from '@/routes/logsheets';
 
-export default function ShowJobOrder({ joborder }: { joborder: JobOrder }) {
+type ProofAttachment = {
+    id: number;
+    original_filename: string;
+    mime_type: string;
+    size: number;
+    created_at: string;
+    uploader: { id: number; name: string } | null;
+    uploader_vehicle: { id: number; plate_number: string } | null;
+};
+
+type JobOrderDetail = JobOrder & { attachments: ProofAttachment[] };
+const ACCEPTED_FILES = '.jpg,.jpeg,.png,.webp,.pdf';
+
+export default function ShowJobOrder({
+    joborder,
+    canManageDeliveries,
+}: {
+    joborder: JobOrderDetail;
+    canManageDeliveries: boolean;
+}) {
     const status = jobStatusBadge[joborder.status];
     const order = joborder.order;
     const logsheet = joborder.logsheet;
     const isProblem =
         joborder.status === 'failed' || joborder.status === 'cancelled';
+
+    const fileInput = React.useRef<HTMLInputElement>(null);
+    const [uploading, setUploading] = React.useState(false);
+    const [uploadError, setUploadError] = React.useState<string | null>(null);
+    const [toRemove, setToRemove] = React.useState<ProofAttachment | null>(
+        null,
+    );
+
+    function upload(event: React.ChangeEvent<HTMLInputElement>) {
+        const files = Array.from(event.target.files ?? []);
+        if (files.length === 0) return;
+
+        router.post(
+            storeAttachment(joborder.id).url,
+            { files },
+            {
+                forceFormData: true,
+                preserveScroll: true,
+                onStart: () => {
+                    setUploading(true);
+                    setUploadError(null);
+                },
+                onError: (errors) =>
+                    setUploadError(
+                        Object.values(errors)[0] ?? 'Upload failed.',
+                    ),
+                onFinish: () => {
+                    setUploading(false);
+                    event.target.value = '';
+                },
+            },
+        );
+    }
+
+    function confirmRemove() {
+        if (!toRemove) return;
+
+        router.delete(
+            destroyAttachment({
+                joborder: joborder.id,
+                attachment: toRemove.id,
+            }).url,
+            {
+                preserveScroll: true,
+                onFinish: () => setToRemove(null),
+            },
+        );
+    }
 
     const activity: { label: string; time: string; icon: LucideIcon }[] = [
         {
@@ -41,6 +143,13 @@ export default function ShowJobOrder({ joborder }: { joborder: JobOrder }) {
             label: 'Started job',
             time: formatTime(joborder.start_time),
             icon: Play,
+        });
+    }
+    for (const attachment of joborder.attachments) {
+        activity.push({
+            label: `Proof uploaded by ${attachment.uploader?.name ?? attachment.uploader_vehicle?.plate_number ?? 'unknown'}`,
+            time: format(parseISO(attachment.created_at), 'd MMM · HH:mm'),
+            icon: Upload,
         });
     }
     if (joborder.end_time) {
@@ -118,15 +227,134 @@ export default function ShowJobOrder({ joborder }: { joborder: JobOrder }) {
                             </CardContent>
                         </Card>
 
-                        {/* Proof of delivery: filled in Step 7 */}
+                        {/* Proof of delivery */}
                         <Card size="sm">
                             <CardHeader>
-                                <CardTitle>Proof of delivery</CardTitle>
+                                <CardTitle>
+                                    Proof of delivery (
+                                    {joborder.attachments.length})
+                                </CardTitle>
+                                {canManageDeliveries && (
+                                    <CardAction>
+                                        <input
+                                            ref={fileInput}
+                                            type="file"
+                                            multiple
+                                            accept={ACCEPTED_FILES}
+                                            className="hidden"
+                                            onChange={upload}
+                                        />
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            disabled={uploading}
+                                            onClick={() =>
+                                                fileInput.current?.click()
+                                            }
+                                        >
+                                            <Upload />
+                                            {uploading
+                                                ? 'Uploading...'
+                                                : 'Upload'}
+                                        </Button>
+                                    </CardAction>
+                                )}
                             </CardHeader>
-                            <CardContent>
-                                <div className="flex min-h-40 items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground">
-                                    No proof uploaded yet
-                                </div>
+                            <CardContent className="flex flex-col gap-3">
+                                {uploadError && (
+                                    <p className="text-sm text-destructive">
+                                        {uploadError}
+                                    </p>
+                                )}
+
+                                {joborder.attachments.length === 0 ? (
+                                    <div className="flex min-h-40 items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground">
+                                        No proof uploaded yet
+                                    </div>
+                                ) : (
+                                    <div className="flex flex-wrap gap-3">
+                                        {joborder.attachments.map(
+                                            (attachment) => {
+                                                const url = showAttachment({
+                                                    joborder: joborder.id,
+                                                    attachment: attachment.id,
+                                                }).url;
+                                                const isImage =
+                                                    attachment.mime_type.startsWith(
+                                                        'image/',
+                                                    );
+
+                                                return (
+                                                    <Attachment
+                                                        key={attachment.id}
+                                                        orientation="vertical"
+                                                        className="w-36 has-data-[slot=attachment-content]:w-36"
+                                                    >
+                                                        <AttachmentMedia
+                                                            variant={
+                                                                isImage
+                                                                    ? 'image'
+                                                                    : 'icon'
+                                                            }
+                                                        >
+                                                            {isImage ? (
+                                                                <img
+                                                                    src={url}
+                                                                    alt={
+                                                                        attachment.original_filename
+                                                                    }
+                                                                />
+                                                            ) : (
+                                                                <FileText />
+                                                            )}
+                                                        </AttachmentMedia>
+                                                        <AttachmentContent>
+                                                            <AttachmentTitle>
+                                                                {
+                                                                    attachment.original_filename
+                                                                }
+                                                            </AttachmentTitle>
+                                                            <AttachmentDescription>
+                                                                {formatBytes(
+                                                                    attachment.size,
+                                                                )}
+                                                            </AttachmentDescription>
+                                                        </AttachmentContent>
+                                                        <AttachmentTrigger
+                                                            render={
+                                                                <a
+                                                                    href={url}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                />
+                                                            }
+                                                            aria-label={
+                                                                'Open ${attachment.orginal_filename}'
+                                                            }
+                                                        />
+                                                        {canManageDeliveries && (
+                                                            <AttachmentActions>
+                                                                <AttachmentAction
+                                                                    variant="secondary"
+                                                                    aria-label={
+                                                                        'Remove ${attachment.original_filename}'
+                                                                    }
+                                                                    onClick={() =>
+                                                                        setToRemove(
+                                                                            attachment,
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <X />
+                                                                </AttachmentAction>
+                                                            </AttachmentActions>
+                                                        )}
+                                                    </Attachment>
+                                                );
+                                            },
+                                        )}
+                                    </div>
+                                )}
                             </CardContent>
                         </Card>
                     </div>
@@ -212,32 +440,62 @@ export default function ShowJobOrder({ joborder }: { joborder: JobOrder }) {
                                 <CardTitle>Activity</CardTitle>
                             </CardHeader>
                             <CardContent className="flex flex-col gap-3">
-                                {activity.map(({ label, time, icon: Icon }) => (
-                                    <div
-                                        key={label}
-                                        className="flex items-start gap-3"
-                                    >
-                                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full border">
-                                            <Icon className="size-4 text-muted-foreground" />
+                                {activity.map(
+                                    ({ label, time, icon: Icon }, index) => (
+                                        <div
+                                            key={index}
+                                            className="flex items-start gap-3"
+                                        >
+                                            <div className="flex size-8 shrink-0 items-center justify-center rounded-full border">
+                                                <Icon className="size-4 text-muted-foreground" />
+                                            </div>
+                                            <div>
+                                                <p>{label}</p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {time}
+                                                </p>
+                                            </div>
                                         </div>
-                                        <div>
-                                            <p>{label}</p>
-                                            <p className="text-xs text-muted-foreground">
-                                                {time}
-                                            </p>
-                                        </div>
-                                    </div>
-                                ))}
+                                    ),
+                                )}
                             </CardContent>
                         </Card>
                     </div>
                 </div>
             </div>
+
+            <AlertDialog
+                open={toRemove !== null}
+                onOpenChange={(open) => {
+                    if (!open) setToRemove(null);
+                }}
+            >
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>
+                            Remove proof of delivery?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                            "{toRemove?.original_filename}" will be permanently
+                            deleted. This can't be undone.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                            variant="destructive"
+                            onClick={confirmRemove}
+                        >
+                            Remove
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
         </>
     );
 }
 
-ShowJobOrder.layout = (props: { joborder: JobOrder }) => ({
+ShowJobOrder.layout = (props: { joborder: JobOrderDetail }) => ({
     breadcrumbs: [
         { title: 'Logsheets', href: logsheetsIndex() },
         ...(props.joborder.logsheet
@@ -265,4 +523,9 @@ function Detail({
             <div>{children}</div>
         </div>
     );
+}
+
+function formatBytes(bytes: number): string {
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
