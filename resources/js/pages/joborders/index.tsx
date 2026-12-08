@@ -1,11 +1,8 @@
 import * as React from 'react';
 import { Head } from '@inertiajs/react';
-import { columns, type JobOrder } from './columns';
-import { DataTable } from '@/components/ui/data-table';
-import { index as joborderRoute } from '@/routes/joborders';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { DatePicker } from '@/components/date-picker';
 import { isSameDay, parseISO } from 'date-fns';
+import { DatePicker } from '@/components/date-picker';
+import { DataTable } from '@/components/ui/data-table';
 import {
     Select,
     SelectContent,
@@ -14,53 +11,101 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { index as joborderRoute } from '@/routes/joborders';
+import { columns, type JobOrder } from './columns';
 
 JobOrderPage.layout = {
     breadcrumbs: [{ title: 'Jobs', href: joborderRoute() }],
 };
 
-// TODO replace to truck
-const items = [
-    { label: 'Select a zone', value: null },
-    { label: 'L01', value: 'L01' },
-    { label: 'L02', value: 'L02' },
-    { label: 'L03', value: 'L03' },
-    { label: 'L04', value: 'L04' },
-    { label: 'L05', value: 'L05' },
-    { label: 'L06', value: 'L06' },
-    { label: 'L07', value: 'L07' },
-    { label: 'L08', value: 'L08' },
-    { label: 'L09', value: 'L09' },
-    { label: 'L10', value: 'L10' },
-    { label: 'L11', value: 'L11' },
-    { label: 'L12', value: 'L12' },
-    { label: 'L13', value: 'L13' },
-];
+type Option = { label: string; value: string | null };
+
+const STATUS_TABS = [
+    { value: 'all', label: 'All' },
+    { value: 'pending', label: 'Pending' },
+    { value: 'delivered', label: 'Delivered' },
+    { value: 'failed', label: 'Failed' },
+    { value: 'cancelled', label: 'Cancelled' },
+] as const;
 
 export default function JobOrderPage({ joborders }: { joborders: JobOrder[] }) {
-    const [date, setDate] = React.useState<Date | undefined>();
     const [status, setStatus] = React.useState('all');
+    const [batch, setBatch] = React.useState('all');
+    const [date, setDate] = React.useState<Date | undefined>();
+    const [truck, setTruck] = React.useState<string | null>(null);
     const [zone, setZone] = React.useState<string | null>(null);
 
-    const filteredJobOrders = React.useMemo(() => {
-        return joborders.filter((row) => {
-            if (
-                date &&
-                !(
-                    row.logsheet?.delivery_date &&
-                    isSameDay(parseISO(row.logsheet?.delivery_date), date)
+    const zoneItems = React.useMemo<Option[]>(() => {
+        const zones = new Set<string>();
+        for (const row of joborders) {
+            if (row.logsheet?.zone) zones.add(row.logsheet.zone);
+        }
+        return [
+            { label: 'All zones', value: null },
+            ...[...zones].sort().map((z) => ({ label: z, value: z })),
+        ];
+    }, [joborders]);
+
+    const truckItems = React.useMemo<Option[]>(() => {
+        const plates = new Set<string>();
+        for (const row of joborders) {
+            const plate = row.logsheet?.vehicle?.plate_number;
+            if (plate) plates.add(plate);
+        }
+        return [
+            { label: 'All trucks', value: null },
+            ...[...plates].sort().map((p) => ({ label: p, value: p })),
+        ];
+    }, [joborders]);
+
+    // Every filter EXCEPT the status tab, so the tab counts stay correct
+    const matchingJobOrders = React.useMemo(
+        () =>
+            joborders.filter((row) => {
+                const logsheet = row.logsheet;
+                if (
+                    date &&
+                    !(
+                        logsheet?.delivery_date &&
+                        isSameDay(parseISO(logsheet.delivery_date), date)
+                    )
                 )
-            )
-                return false;
-            if (zone && row.logsheet?.zone !== zone) return false;
-            if (status !== 'all' && row.status !== status) return false;
-            return true;
-        });
-    }, [joborders, date, status, zone]);
+                    return false;
+                if (zone && logsheet?.zone !== zone) return false;
+                if (truck && logsheet?.vehicle?.plate_number !== truck)
+                    return false;
+                if (batch !== 'all' && logsheet?.batch !== batch) return false;
+                return true;
+            }),
+        [joborders, date, zone, truck, batch],
+    );
+
+    const counts = React.useMemo(() => {
+        const result: Record<string, number> = {
+            all: matchingJobOrders.length,
+            pending: 0,
+            delivered: 0,
+            failed: 0,
+            cancelled: 0,
+        };
+        for (const row of matchingJobOrders) {
+            result[row.status]++;
+        }
+        return result;
+    }, [matchingJobOrders]);
+
+    const filteredJobOrders = React.useMemo(
+        () =>
+            status === 'all'
+                ? matchingJobOrders
+                : matchingJobOrders.filter((row) => row.status === status),
+        [matchingJobOrders, status],
+    );
 
     return (
         <>
-            <Head title="JobOrder" />
+            <Head title="Jobs" />
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
                 <div>
                     <h1 className="text-2xl font-bold">Jobs</h1>
@@ -72,24 +117,34 @@ export default function JobOrderPage({ joborders }: { joborders: JobOrder[] }) {
                 <DataTable
                     columns={columns}
                     data={filteredJobOrders}
-                    filterColumn="code"
+                    filterColumn="vbeln"
                     filterPlaceholder="Search DO number"
                     filters={
                         <>
                             <Tabs value={status} onValueChange={setStatus}>
                                 <TabsList>
+                                    {STATUS_TABS.map((tab) => (
+                                        <TabsTrigger
+                                            key={tab.value}
+                                            value={tab.value}
+                                        >
+                                            {tab.label}
+                                            <span className="ml-1 text-muted-foreground">
+                                                ({counts[tab.value]})
+                                            </span>
+                                        </TabsTrigger>
+                                    ))}
+                                </TabsList>
+                            </Tabs>
+
+                            <Tabs value={batch} onValueChange={setBatch}>
+                                <TabsList>
                                     <TabsTrigger value="all">All</TabsTrigger>
-                                    <TabsTrigger value="pending">
-                                        Pending
+                                    <TabsTrigger value="morning">
+                                        Morning
                                     </TabsTrigger>
-                                    <TabsTrigger value="completed">
-                                        Completed
-                                    </TabsTrigger>
-                                    <TabsTrigger value="failed">
-                                        Failed
-                                    </TabsTrigger>
-                                    <TabsTrigger value="cancelled">
-                                        Cancelled
+                                    <TabsTrigger value="afternoon">
+                                        Afternoon
                                     </TabsTrigger>
                                 </TabsList>
                             </Tabs>
@@ -97,16 +152,38 @@ export default function JobOrderPage({ joborders }: { joborders: JobOrder[] }) {
                             <DatePicker value={date} onChange={setDate} />
 
                             <Select
-                                items={items}
+                                items={truckItems}
+                                value={truck}
+                                onValueChange={setTruck}
+                            >
+                                <SelectTrigger className="w-40">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        {truckItems.map((item) => (
+                                            <SelectItem
+                                                key={item.label}
+                                                value={item.value}
+                                            >
+                                                {item.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+
+                            <Select
+                                items={zoneItems}
                                 value={zone}
                                 onValueChange={setZone}
                             >
-                                <SelectTrigger className="w-48">
+                                <SelectTrigger className="w-36">
                                     <SelectValue />
                                 </SelectTrigger>
-                                <SelectContent className="w-48">
+                                <SelectContent>
                                     <SelectGroup>
-                                        {items.map((item) => (
+                                        {zoneItems.map((item) => (
                                             <SelectItem
                                                 key={item.label}
                                                 value={item.value}

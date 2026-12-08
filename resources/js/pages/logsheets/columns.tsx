@@ -1,7 +1,8 @@
 'use client';
 
 import { createColumnHelper } from '@tanstack/react-table';
-import { Badge } from '@/components/ui/badge';
+import type { ComponentProps } from 'react';
+import { Badge } from '@/components/reui/badge';
 import { Eye, Pen } from 'lucide-react';
 import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
@@ -16,7 +17,11 @@ export type Logsheet = {
     code: string;
     batch: string;
     vehicle_id: number | string | null;
-    vehicle?: { id: number; plate_number: string; capacity: number } | null;
+    vehicle?: {
+        id: number;
+        plate_number: string;
+        capacity_cubic_meter: number;
+    } | null;
     zone: string | null;
     delivery_date: string | null;
     load_time: string | null;
@@ -26,6 +31,16 @@ export type Logsheet = {
     job_orders_count: number;
     jobs_done_count: number;
     total_volume: number | null;
+};
+
+export const logsheetStatusBadge: Record<
+    Logsheet['status'],
+    { label: string; variant: ComponentProps<typeof Badge>['variant'] }
+> = {
+    draft: { label: 'Draft', variant: 'outline' },
+    ready: { label: 'Ready', variant: 'info-light' },
+    ongoing: { label: 'Ongoing', variant: 'warning-light' },
+    completed: { label: 'Completed', variant: 'success-light' },
 };
 
 const columnHelper = createColumnHelper<DataTableFeatures, Logsheet>();
@@ -65,7 +80,7 @@ export const columns = columnHelper.columns([
         header: 'Zone',
         cell: ({ getValue }) => {
             const value = getValue();
-            return value ? <Badge variant="secondary">{value}</Badge> : null;
+            return value ? <Badge variant="outline">{value}</Badge> : null;
         },
     }),
 
@@ -102,29 +117,9 @@ export const columns = columnHelper.columns([
         header: 'Volume (m³)',
         cell: ({ row }) => {
             const used = Number(row.original.total_volume ?? 0);
-            const capacity = Number(row.original.vehicle?.capacity ?? 0);
-            const percent =
-                capacity > 0
-                    ? Math.min(100, Math.round((used / capacity) * 100))
-                    : 0;
-
-            return (
-                <div className="flex min-w-32 flex-col gap-1">
-                    <span className="text-sm">
-                        {used.toFixed(1)} / {capacity || '–'} m³
-                    </span>
-                    <Progress value={percent} className="w-full max-w-sm" />
-                </div>
+            const capacity = Number(
+                row.original.vehicle?.capacity_cubic_meter ?? 0,
             );
-        },
-    }),
-
-    columnHelper.display({
-        id: 'volume',
-        header: 'Volume (m³)',
-        cell: ({ row }) => {
-            const used = Number(row.original.total_volume ?? 0);
-            const capacity = Number(row.original.vehicle?.capacity ?? 0);
             const percent =
                 capacity > 0
                     ? Math.min(100, Math.round((used / capacity) * 100))
@@ -144,12 +139,8 @@ export const columns = columnHelper.columns([
     columnHelper.accessor('status', {
         header: 'Status',
         cell: ({ getValue }) => {
-            const value = getValue();
-            return value ? (
-                <Badge variant="secondary" className="capitalize">
-                    {value}
-                </Badge>
-            ) : null;
+            const badge = logsheetStatusBadge[getValue()];
+            return <Badge variant={badge.variant}>{badge.label}</Badge>;
         },
     }),
 
@@ -161,17 +152,23 @@ export const columns = columnHelper.columns([
             const logsheet = row.original;
             return (
                 <div className="flex gap-2">
-                    {logsheet.status === 'completed' ? (
-                        <Button variant="ghost" size="icon" title="View">
-                            <Link href={show(logsheet.id)}>
-                                <Eye className="h-4 w-4" />
-                            </Link>
-                        </Button>
-                    ) : (
-                        <Button variant="ghost" size="icon" title="Edit">
-                            <Link href={assign(logsheet.id)}>
-                                <Pen className="h-4 w-4" />
-                            </Link>
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        title="View"
+                        render={<Link href={show(logsheet.id)} />}
+                    >
+                        <Eye />
+                    </Button>
+                    {(logsheet.status === 'draft' ||
+                        logsheet.status === 'ready') && (
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            title="Edit"
+                            render={<Link href={assign(logsheet.id)} />}
+                        >
+                            <Pen />
                         </Button>
                     )}
                 </div>

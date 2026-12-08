@@ -1,46 +1,26 @@
-'use client';
-
-import { createColumnHelper } from '@tanstack/react-table';
-import { Badge } from '@/components/ui/badge';
-import { Eye } from 'lucide-react';
 import { Link } from '@inertiajs/react';
+import { createColumnHelper } from '@tanstack/react-table';
+import { Eye } from 'lucide-react';
+import { Badge } from '@/components/reui/badge';
 import { Button } from '@/components/ui/button';
-import { formatDuration, formatTime } from '@/lib/format';
-
 import { type DataTableFeatures } from '@/components/ui/data-table-features';
+import { formatDate, formatTime } from '@/lib/format';
+import { jobStatusBadge, type JobOrder } from '@/pages/logsheets/columns-job';
+import { show } from '@/routes/joborders';
+import { show as showLogsheet } from '@/routes/logsheets';
 
-export type JobOrder = {
-    id: number;
-    logsheet_id: number | null;
-    logsheet?: {
-        id: number;
-        code: string;
-        zone: string;
-        batch: string | null;
-        delivery_date: string | null;
-        vehicle?: { id: number; plate_number: string } | null;
-    } | null;
-    order_id: number | null;
-    order?: { id: number; vbeln: string; name: string; addr2: string } | null;
-    start_time: string | null;
-    end_time: string | null;
-    drive_duration: number | null;
-    unload_duration: number | null;
-    status: 'pending' | 'delivered' | 'failed' | 'cancelled';
-    reason: string | null;
-};
+export type { JobOrder };
 
 const columnHelper = createColumnHelper<DataTableFeatures, JobOrder>();
 
 export const columns = columnHelper.columns([
-    columnHelper.accessor((row) => row.order?.vbeln, {
-        id: 'vbeln',
+    columnHelper.accessor('vbeln', {
         header: 'DO number',
-        cell: ({ row }) => row.original.order?.vbeln,
+        cell: ({ getValue }) => <span className="font-mono">{getValue()}</span>,
     }),
 
     columnHelper.accessor((row) => row.order?.name, {
-        id: 'order',
+        id: 'customer',
         header: 'Customer',
         cell: ({ row }) => (
             <div className="flex flex-col">
@@ -48,7 +28,7 @@ export const columns = columnHelper.columns([
                     {row.original.order?.name}
                 </span>
                 <span className="text-sm text-muted-foreground">
-                    {row.original.order?.addr2}
+                    {row.original.order?.addr2 || row.original.order?.addr1}
                 </span>
             </div>
         ),
@@ -57,85 +37,77 @@ export const columns = columnHelper.columns([
     columnHelper.accessor((row) => row.logsheet?.code, {
         id: 'logsheet',
         header: 'Logsheet',
-        cell: ({ row }) => (
-            <div className="flex flex-col">
-                <span className="font-semibold">
-                    {row.original.logsheet?.code}
-                </span>
-                <span className="text-sm text-muted-foreground capitalize">
-                    {row.original.logsheet?.delivery_date} .{' '}
-                    {row.original.logsheet?.batch}
-                </span>
-            </div>
-        ),
+        cell: ({ row }) => {
+            const logsheet = row.original.logsheet;
+            if (!logsheet) return '—';
+
+            return (
+                <div className="flex flex-col">
+                    <Link
+                        href={showLogsheet(logsheet.id)}
+                        className="font-semibold hover:underline"
+                    >
+                        {logsheet.code}
+                    </Link>
+                    <span className="text-sm text-muted-foreground capitalize">
+                        {formatDate(logsheet.delivery_date)} · {logsheet.batch}
+                    </span>
+                </div>
+            );
+        },
     }),
 
     columnHelper.accessor((row) => row.logsheet?.vehicle?.plate_number, {
-        id: 'vehicle',
+        id: 'truck',
         header: 'Truck',
-        cell: ({ row }) => (
-            <div className="flex flex-col">
-                <span className="font-semibold">
-                    {row.original.logsheet?.vehicle?.plate_number}
-                </span>
-                <span className="text-sm text-muted-foreground">
-                    On the road
-                </span>
-            </div>
-        ),
+        cell: ({ getValue }) => getValue() ?? '—',
     }),
 
     columnHelper.accessor((row) => row.logsheet?.zone, {
         id: 'zone',
         header: 'Zone',
-        cell: ({ row }) => row.original.logsheet?.zone,
+        cell: ({ getValue }) => {
+            const zone = getValue();
+            return zone ? <Badge variant="outline">{zone}</Badge> : '—';
+        },
     }),
 
     columnHelper.accessor('status', {
         header: 'Status',
         cell: ({ getValue }) => {
-            const value = getValue();
-            return value ? (
-                <Badge variant="secondary" className="capitalize">
-                    {value}
-                </Badge>
-            ) : null;
+            const badge = jobStatusBadge[getValue()];
+            return <Badge variant={badge.variant}>{badge.label}</Badge>;
         },
     }),
 
     columnHelper.accessor('start_time', {
-        header: 'Start Time',
-        cell: ({ row }) => formatTime(row.original.start_time),
+        header: 'Started',
+        cell: ({ getValue }) => formatTime(getValue()),
     }),
+
     columnHelper.accessor('end_time', {
-        header: 'End Time',
-        cell: ({ row }) => formatTime(row.original.end_time),
-    }),
-    columnHelper.accessor('drive_duration', {
-        header: 'Drive Time',
-        cell: ({ row }) => formatDuration(row.original.drive_duration),
-    }),
-    columnHelper.accessor('unload_duration', {
-        header: 'Unload Time',
-        cell: ({ row }) => formatDuration(row.original.unload_duration),
+        header: 'Finished',
+        cell: ({ getValue }) => formatTime(getValue()),
     }),
 
     columnHelper.display({
         id: 'actions',
         header: 'Actions',
         enableHiding: false,
-        cell: ({ row }) => {
-            const joborder = row.original;
-            return (
-                <div>
-                    <Button variant="ghost" size="icon">
-                        {/* <Link href={show(joborder.id)}> */}
-                        <Link href={`/joborders/${joborder.id}`}>
-                            <Eye className="h-4 w-4" />
-                        </Link>
-                    </Button>
-                </div>
-            );
-        },
+        cell: ({ row }) => (
+            <Button
+                variant="ghost"
+                size="icon"
+                render={
+                    <Link
+                        href={show(row.original.id, {
+                            query: { from: 'jobs' },
+                        })}
+                    />
+                }
+            >
+                <Eye />
+            </Button>
+        ),
     }),
 ]);

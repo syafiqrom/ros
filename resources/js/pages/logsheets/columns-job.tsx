@@ -73,10 +73,15 @@ export const columns = columnHelper.columns([
                     {row.original.order?.name}
                 </span>
                 <span className="text-sm text-muted-foreground">
-                    {row.original.order?.city}
+                    {row.original.order?.addr2 || row.original.order?.addr1}
                 </span>
             </div>
         ),
+    }),
+
+    columnHelper.accessor('volume', {
+        header: 'Volume (m³)',
+        cell: ({ getValue }) => Number(getValue() ?? 0).toFixed(1),
     }),
 
     columnHelper.accessor('status', {
@@ -108,12 +113,10 @@ export const columns = columnHelper.columns([
                         variant="ghost"
                         size="icon"
                         aria-label="View job order"
-                        render={
-                            <Link href={show(joborder.id)}>
-                                <Eye className="h-4 w-4" />
-                            </Link>
-                        }
-                    />
+                        render={<Link href={show(joborder.id)} />}
+                    >
+                        <Eye />
+                    </Button>
                 </div>
             );
         },

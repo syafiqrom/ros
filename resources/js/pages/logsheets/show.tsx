@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { columns, type JobOrder } from './columns-job';
+import { logsheetStatusBadge } from './columns';
 import { DataTable } from '@/components/ui/data-table';
 import { index as logsheetRoute } from '@/routes/logsheets';
 import {
@@ -20,7 +21,6 @@ import {
     Sunset,
     Truck,
 } from 'lucide-react';
-import type { ComponentProps } from 'react';
 import { format, parseISO } from 'date-fns';
 import { Badge } from '@/components/reui/badge';
 import { Button } from '@/components/ui/button';
@@ -47,16 +47,6 @@ type Props = {
     delivered_count: number;
     failed_count: number;
     cancelled_count: number;
-};
-
-const logsheetStatusBadge: Record<
-    Logsheet['status'],
-    { label: string; variant: ComponentProps<typeof Badge>['variant'] }
-> = {
-    draft: { label: 'Draft', variant: 'outline' },
-    ready: { label: 'Ready', variant: 'info-light' },
-    ongoing: { label: 'Ongoing', variant: 'warning-light' },
-    completed: { label: 'Completed', variant: 'success-light' },
 };
 
 export default function ShowLogsheet({

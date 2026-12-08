@@ -55,6 +55,7 @@ import {
     index as logsheetsIndex,
     show as showLogsheet,
 } from '@/routes/logsheets';
+import { index as jobordersIndex } from '@/routes/joborders';
 
 type ProofAttachment = {
     id: number;
@@ -72,9 +73,11 @@ const ACCEPTED_FILES = '.jpg,.jpeg,.png,.webp,.pdf';
 export default function ShowJobOrder({
     joborder,
     canManageDeliveries,
+    from,
 }: {
     joborder: JobOrderDetail;
     canManageDeliveries: boolean;
+    from: 'jobs' | 'logsheet';
 }) {
     const status = jobStatusBadge[joborder.status];
     const order = joborder.order;
@@ -172,9 +175,11 @@ export default function ShowJobOrder({
                         render={
                             <Link
                                 href={
-                                    logsheet
-                                        ? showLogsheet(logsheet.id)
-                                        : logsheetsIndex()
+                                    from === 'jobs'
+                                        ? jobordersIndex()
+                                        : logsheet
+                                          ? showLogsheet(logsheet.id)
+                                          : logsheetsIndex()
                                 }
                             />
                         }
@@ -495,19 +500,28 @@ export default function ShowJobOrder({
     );
 }
 
-ShowJobOrder.layout = (props: { joborder: JobOrderDetail }) => ({
-    breadcrumbs: [
-        { title: 'Logsheets', href: logsheetsIndex() },
-        ...(props.joborder.logsheet
+ShowJobOrder.layout = (props: {
+    joborder: JobOrderDetail;
+    from: 'jobs' | 'logsheet';
+}) => ({
+    breadcrumbs:
+        props.from === 'jobs'
             ? [
-                  {
-                      title: props.joborder.logsheet.code,
-                      href: showLogsheet(props.joborder.logsheet.id),
-                  },
+                  { title: 'Jobs', href: jobordersIndex() },
+                  { title: `DO ${props.joborder.vbeln}`, href: '#' },
               ]
-            : []),
-        { title: `DO ${props.joborder.vbeln}`, href: '#' },
-    ],
+            : [
+                  { title: 'Logsheets', href: logsheetsIndex() },
+                  ...(props.joborder.logsheet
+                      ? [
+                            {
+                                title: props.joborder.logsheet.code,
+                                href: showLogsheet(props.joborder.logsheet.id),
+                            },
+                        ]
+                      : []),
+                  { title: `DO ${props.joborder.vbeln}`, href: '#' },
+              ],
 });
 
 function Detail({

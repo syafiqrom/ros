@@ -16,7 +16,7 @@ class JobOrderController extends Controller
     {
         return Inertia::render('joborders/index', [
             'joborders' => JobOrder::with([
-                'order:id,vbeln,name,addr2',
+                'order:id,vbeln,name,addr1,addr2,city',
                 'logsheet:id,code,delivery_date,zone,vehicle_id,batch',
                 'logsheet.vehicle:id,plate_number',
             ])
@@ -36,6 +36,7 @@ class JobOrderController extends Controller
                 'attachments.uploaderVehicle:id,plate_number',
             ]),
             'canManageDeliveries' => $request->user()->can('manage-deliveries'),
+            'from' => $request->query('from') === 'jobs' ? 'jobs' : 'logsheet',
         ]);
     }
 

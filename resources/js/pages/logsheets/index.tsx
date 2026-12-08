@@ -28,22 +28,16 @@ LogsheetPage.layout = {
 };
 
 // TODO replace to truck
-const items = [
-    { label: 'Select a zone', value: null },
-    { label: 'L01', value: 'L01' },
-    { label: 'L02', value: 'L02' },
-    { label: 'L03', value: 'L03' },
-    { label: 'L04', value: 'L04' },
-    { label: 'L05', value: 'L05' },
-    { label: 'L06', value: 'L06' },
-    { label: 'L07', value: 'L07' },
-    { label: 'L08', value: 'L08' },
-    { label: 'L09', value: 'L09' },
-    { label: 'L10', value: 'L10' },
-    { label: 'L11', value: 'L11' },
-    { label: 'L12', value: 'L12' },
-    { label: 'L13', value: 'L13' },
-];
+
+type Option = { label: string; value: string | null };
+
+const STATUS_TABS = [
+    { value: 'all', label: 'All' },
+    { value: 'draft', label: 'Draft' },
+    { value: 'ready', label: 'Ready' },
+    { value: 'ongoing', label: 'Ongoing' },
+    { value: 'completed', label: 'Completed' },
+] as const;
 
 type Stats = {
     ongoing: number;
@@ -66,6 +60,8 @@ export default function LogsheetPage({
     const [date, setDate] = React.useState<Date | undefined>();
     const [status, setStatus] = React.useState('all');
     const [zone, setZone] = React.useState<string | null>(null);
+    const [truck, setTruck] = React.useState<string | null>(null);
+    const [batch, setBatch] = React.useState('all');
 
     const stats = [
         {
@@ -94,21 +90,68 @@ export default function LogsheetPage({
         },
     ];
 
-    const filteredLogsheets = React.useMemo(() => {
-        return logsheets.filter((row) => {
-            if (
-                date &&
-                !(
-                    row.delivery_date &&
-                    isSameDay(parseISO(row.delivery_date), date)
+    const zoneItems = React.useMemo<Option[]>(() => {
+        const zones = new Set<string>();
+        for (const row of logsheets) {
+            if (row.zone) zones.add(row.zone);
+        }
+        return [
+            { label: 'All zones', value: null },
+            ...[...zones].sort().map((z) => ({ label: z, value: z })),
+        ];
+    }, [logsheets]);
+
+    const truckItems = React.useMemo<Option[]>(() => {
+        const plates = new Set<string>();
+        for (const row of logsheets) {
+            if (row.vehicle?.plate_number) plates.add(row.vehicle.plate_number);
+        }
+        return [
+            { label: 'All trucks', value: null },
+            ...[...plates].sort().map((p) => ({ label: p, value: p })),
+        ];
+    }, [logsheets]);
+
+    const matchingLogsheets = React.useMemo(
+        () =>
+            logsheets.filter((row) => {
+                if (
+                    date &&
+                    !(
+                        row.delivery_date &&
+                        isSameDay(parseISO(row.delivery_date), date)
+                    )
                 )
-            )
-                return false;
-            if (zone && row.zone !== zone) return false;
-            if (status !== 'all' && row.status !== status) return false;
-            return true;
-        });
-    }, [logsheets, date, status, zone]);
+                    return false;
+                if (zone && row.zone !== zone) return false;
+                if (truck && row.vehicle?.plate_number !== truck) return false;
+                if (batch !== 'all' && row.batch !== batch) return false;
+                return true;
+            }),
+        [logsheets, date, zone, truck, batch],
+    );
+
+    const counts = React.useMemo(() => {
+        const result: Record<string, number> = {
+            all: matchingLogsheets.length,
+            draft: 0,
+            ready: 0,
+            ongoing: 0,
+            completed: 0,
+        };
+        for (const row of matchingLogsheets) {
+            result[row.status]++;
+        }
+        return result;
+    }, [matchingLogsheets]);
+
+    const filteredLogsheets = React.useMemo(
+        () =>
+            status === 'all'
+                ? matchingLogsheets
+                : matchingLogsheets.filter((row) => row.status === status),
+        [matchingLogsheets, status],
+    );
 
     return (
         <>
@@ -151,15 +194,28 @@ export default function LogsheetPage({
                         <>
                             <Tabs value={status} onValueChange={setStatus}>
                                 <TabsList>
+                                    {STATUS_TABS.map((tab) => (
+                                        <TabsTrigger
+                                            key={tab.value}
+                                            value={tab.value}
+                                        >
+                                            {tab.label}
+                                            <span className="ml-1 text-muted-foreground">
+                                                ({counts[tab.value]})
+                                            </span>
+                                        </TabsTrigger>
+                                    ))}
+                                </TabsList>
+                            </Tabs>
+
+                            <Tabs value={batch} onValueChange={setBatch}>
+                                <TabsList>
                                     <TabsTrigger value="all">All</TabsTrigger>
-                                    <TabsTrigger value="draft">
-                                        Draft
+                                    <TabsTrigger value="morning">
+                                        Morning
                                     </TabsTrigger>
-                                    <TabsTrigger value="ready">
-                                        Ready
-                                    </TabsTrigger>
-                                    <TabsTrigger value="ongoing">
-                                        Ongoing
+                                    <TabsTrigger value="afternoon">
+                                        Afternoon
                                     </TabsTrigger>
                                 </TabsList>
                             </Tabs>
@@ -167,16 +223,38 @@ export default function LogsheetPage({
                             <DatePicker value={date} onChange={setDate} />
 
                             <Select
-                                items={items}
+                                items={truckItems}
+                                value={truck}
+                                onValueChange={setTruck}
+                            >
+                                <SelectTrigger className="w-40">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        {truckItems.map((item) => (
+                                            <SelectItem
+                                                key={item.label}
+                                                value={item.value}
+                                            >
+                                                {item.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+
+                            <Select
+                                items={zoneItems}
                                 value={zone}
                                 onValueChange={setZone}
                             >
-                                <SelectTrigger className="w-48">
+                                <SelectTrigger className="w-36">
                                     <SelectValue />
                                 </SelectTrigger>
-                                <SelectContent className="w-48">
+                                <SelectContent>
                                     <SelectGroup>
-                                        {items.map((item) => (
+                                        {zoneItems.map((item) => (
                                             <SelectItem
                                                 key={item.label}
                                                 value={item.value}

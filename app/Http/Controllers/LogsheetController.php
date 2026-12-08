@@ -17,11 +17,10 @@ class LogsheetController extends Controller
     public function index(): Response
     {
         $logsheets = Logsheet::query()
-            ->whereIn('status', ['draft', 'ready', 'ongoing'])
             ->with('vehicle:id,plate_number,capacity_cubic_meter')
             ->withCount([
                 'jobOrders',
-                'jobOrders as jobs_done_count' => fn ($q) => $q->where('status', 'delivered'),
+                'jobOrders as jobs_done_count' => fn ($q) => $q->where('status', '!=', 'pending'),
             ])
             ->withSum('jobOrders as total_volume', 'volume')
             ->latest('delivery_date')
@@ -32,7 +31,7 @@ class LogsheetController extends Controller
             ->whereDate('delivery_date', today())
             ->withCount([
                 'jobOrders',
-                'jobOrders as jobs_done_count' => fn ($q) => $q->where('status', 'delivered'),
+                'jobOrders as jobs_done_count' => fn ($q) => $q->where('status', '!=', 'pending'),
             ])
             ->get();
 
@@ -43,8 +42,8 @@ class LogsheetController extends Controller
                 'today_total' => $todays->count(),
                 'drops_done' => (int) $todays->sum('jobs_done_count'),
                 'drops_total' => (int) $todays->sum('job_orders_count'),
-                'unassigned_count' => JobOrder::whereNull('logsheet_id')->count(),
-                'unassigned_volume' => (float) JobOrder::whereNull('logsheet_id')->sum('volume'),
+                'unassigned_count' => Order::where('status', 'unassigned')->count(),
+                'unassigned_volume' => (float) Order::where('status', 'unassigned')->sum('volum'),
                 'trucks_with_sheet' => $todays->pluck('vehicle_id')->filter()->unique()->count(),
                 'trucks_total' => Vehicle::count(),
             ],
