@@ -47,8 +47,8 @@ const formatSize = (b: number) =>
     b < 1024
         ? `${b} B`
         : b < 1048576
-            ? `${Math.round(b / 1024)} KB`
-            : `${(b / 1048576).toFixed(1)} MB`;
+          ? `${Math.round(b / 1024)} KB`
+          : `${(b / 1048576).toFixed(1)} MB`;
 
 const busyGuard = (importing: boolean, starting: boolean) =>
     importing || starting;
@@ -76,11 +76,11 @@ function Stepper({ step }: { step: 1 | 2 | 3 }) {
                                 className={cn(
                                     'flex size-7 items-center justify-center rounded-full border text-xs',
                                     complete &&
-                                    'border-primary bg-primary text-primary-foreground',
+                                        'border-primary bg-primary text-primary-foreground',
                                     active && 'border-primary',
                                     !complete &&
-                                    !active &&
-                                    'text-muted-foreground',
+                                        !active &&
+                                        'text-muted-foreground',
                                 )}
                             >
                                 {complete ? <Check className="size-4" /> : n}
@@ -89,8 +89,8 @@ function Stepper({ step }: { step: 1 | 2 | 3 }) {
                                 className={cn(
                                     'text-sm',
                                     !active &&
-                                    !complete &&
-                                    'text-muted-foreground',
+                                        !complete &&
+                                        'text-muted-foreground',
                                 )}
                             >
                                 {label}
@@ -238,7 +238,9 @@ export default function ImportOrderPage({
         : null;
 
     const skippedCount = preview
-        ? preview.counts.duplicates + preview.counts.notLZone + preview.counts.empty
+        ? preview.counts.duplicates +
+          preview.counts.notLZone +
+          preview.counts.empty
         : 0;
 
     const skippedByType = React.useMemo(() => {
@@ -423,14 +425,18 @@ export default function ImportOrderPage({
 
                                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                                     <Stat
-                                        icon={<CheckCircle2 className="size-5" />}
+                                        icon={
+                                            <CheckCircle2 className="size-5" />
+                                        }
                                         tone="bg-emerald-50 text-emerald-700"
                                         value={preview.counts.new}
                                         label="New orders"
                                         hint="Will be imported"
                                     />
                                     <Stat
-                                        icon={<AlertCircle className="size-5" />}
+                                        icon={
+                                            <AlertCircle className="size-5" />
+                                        }
                                         tone="bg-amber-50 text-amber-700"
                                         value={preview.counts.duplicates}
                                         label="Duplicates"
@@ -444,7 +450,9 @@ export default function ImportOrderPage({
                                         hint="Other zones · skipped"
                                     />
                                     <Stat
-                                        icon={<TriangleAlert className="size-5" />}
+                                        icon={
+                                            <TriangleAlert className="size-5" />
+                                        }
                                         tone="bg-red-50 text-red-700"
                                         value={preview.counts.empty}
                                         label="Empty field"
@@ -453,35 +461,57 @@ export default function ImportOrderPage({
                                 </div>
 
                                 <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
+                                    <Tabs
+                                        value={tab}
+                                        onValueChange={(v) =>
+                                            setTab(v as TabKey)
+                                        }
+                                    >
                                         <TabsList>
                                             <TabsTrigger value="new">
                                                 New
-                                                <span className="ml-1.5 text-muted-foreground">{preview.counts.new}</span>
+                                                <span className="ml-1.5 text-muted-foreground">
+                                                    {preview.counts.new}
+                                                </span>
                                             </TabsTrigger>
                                             <TabsTrigger value="duplicate">
                                                 Duplicate
-                                                <span className="ml-1.5 text-muted-foreground">{preview.counts.duplicates}</span>
+                                                <span className="ml-1.5 text-muted-foreground">
+                                                    {preview.counts.duplicates}
+                                                </span>
                                             </TabsTrigger>
                                             <TabsTrigger value="zone">
                                                 Not L Zone
-                                                <span className="ml-1.5 text-muted-foreground">{preview.counts.notLZone}</span>
+                                                <span className="ml-1.5 text-muted-foreground">
+                                                    {preview.counts.notLZone}
+                                                </span>
                                             </TabsTrigger>
                                             <TabsTrigger value="empty">
                                                 Empty Field
-                                                <span className="ml-1.5 text-muted-foreground">{preview.counts.empty}</span>
+                                                <span className="ml-1.5 text-muted-foreground">
+                                                    {preview.counts.empty}
+                                                </span>
                                             </TabsTrigger>
                                         </TabsList>
                                     </Tabs>
                                     <span className="text-sm text-muted-foreground">
-                                        Delivery dates in file: {preview.deliveryDates.join(', ')}
+                                        Delivery dates in file:{' '}
+                                        {preview.deliveryDates.join(', ')}
                                     </span>
                                 </div>
 
                                 {tab === 'new' ? (
-                                    <DataTable key="new" columns={newColumns} data={preview.newRows} />
+                                    <DataTable
+                                        key="new"
+                                        columns={newColumns}
+                                        data={preview.newRows}
+                                    />
                                 ) : (
-                                    <DataTable key={tab} columns={skippedColumns} data={skippedByType[tab]} />
+                                    <DataTable
+                                        key={tab}
+                                        columns={skippedColumns}
+                                        data={skippedByType[tab]}
+                                    />
                                 )}
 
                                 {status?.status === 'failed' && (
@@ -545,9 +575,12 @@ export default function ImportOrderPage({
                                                     {skippedCount} rows skipped
                                                 </div>
                                                 <div className="text-sm text-muted-foreground">
-                                                    {preview.counts.duplicates} duplicate DO numbers ·{' '}
-                                                    {preview.counts.notLZone} not L zone ·{' '}
-                                                    {preview.counts.empty} empty fields
+                                                    {preview.counts.duplicates}{' '}
+                                                    duplicate DO numbers ·{' '}
+                                                    {preview.counts.notLZone}{' '}
+                                                    not L zone ·{' '}
+                                                    {preview.counts.empty} empty
+                                                    fields
                                                 </div>
                                             </div>
                                         </div>
@@ -670,10 +703,13 @@ export default function ImportOrderPage({
                                 <span className="text-sm text-muted-foreground">
                                     Imported by {authName ?? 'you'}
                                     {finishedAt &&
-                                        ` · ${finishedAt.toLocaleTimeString([], {
-                                            hour: '2-digit',
-                                            minute: '2-digit',
-                                        })}`}
+                                        ` · ${finishedAt.toLocaleTimeString(
+                                            [],
+                                            {
+                                                hour: '2-digit',
+                                                minute: '2-digit',
+                                            },
+                                        )}`}
                                 </span>
                                 <div className="flex gap-2">
                                     <Button

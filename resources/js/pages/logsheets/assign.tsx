@@ -57,7 +57,7 @@ export default function AssignLogsheet({
     orders_in_zone,
 }: Props) {
     const [orderQuery, setOrderQuery] = useState('');
-    const [jobQuery, setJobQuery] = useState('');
+    const [jobQuery] = useState('');
     const [selected, setSelected] = useState<Set<number>>(new Set());
     const [processing, setProcessing] = useState(false);
 
@@ -201,7 +201,7 @@ export default function AssignLogsheet({
                                                 </label>
                                                 {index <
                                                     filteredOrders.length -
-                                                    1 && <Separator />}
+                                                        1 && <Separator />}
                                             </div>
                                         ))
                                     )}
@@ -243,11 +243,6 @@ export default function AssignLogsheet({
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            {/* <Input
-                                value={jobQuery}
-                                onChange={(e) => setJobQuery(e.target.value)}
-                                placeholder="Search DO or customer"
-                            /> */}
                             <ScrollArea className="h-[430px]">
                                 {filteredJobs.length === 0 ? (
                                     <p className="p-6 text-center text-sm text-muted-foreground">
@@ -271,8 +266,8 @@ export default function AssignLogsheet({
                                             </div>
                                             {index <
                                                 filteredJobs.length - 1 && (
-                                                    <Separator />
-                                                )}
+                                                <Separator />
+                                            )}
                                         </div>
                                     ))
                                 )}

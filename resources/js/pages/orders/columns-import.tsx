@@ -26,7 +26,12 @@ export type SkippedRow = {
 export type Preview = {
     token: string;
     file: { name: string; rows: number; columns: number; size: number };
-    counts: { new: number; duplicates: number; notLZone: number; empty: number };
+    counts: {
+        new: number;
+        duplicates: number;
+        notLZone: number;
+        empty: number;
+    };
     newAddresses: number;
     volume: number;
     deliveryDates: string[];

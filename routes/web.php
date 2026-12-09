@@ -2,7 +2,6 @@
 
 use App\Http\Controllers\JobOrderAttachmentController;
 use App\Http\Controllers\JobOrderController;
-use App\Http\Controllers\KpiController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\LogsheetController;
 use App\Http\Controllers\OrderController;
@@ -20,9 +19,6 @@ Route::middleware(['auth'])->group(function () {
     Route::get('locations', [LocationController::class, 'index'])->name('locations.index');
     Route::get('locations/{location}/edit', [LocationController::class, 'edit'])->name('locations.edit');
     Route::put('locations/{location}', [LocationController::class, 'update'])->name('locations.update');
-
-    Route::get('kpi', [KpiController::class, 'index'])->name('kpi.index');
-    Route::post('kpi', [KpiController::class, 'store'])->name('kpi.store');
 
     Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
     Route::post('orders', [OrderController::class, 'store'])->name('orders.store');

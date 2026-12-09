@@ -22,16 +22,56 @@ type FilterKey = keyof Docket;
 
 // TODO remove once the controller passes `dockets` as an Inertia prop
 const SAMPLE: Docket[] = [
-    { docket: 'SDN00145400', doNo: '802108845', name: 'DAIKIN MALAYSIA SALES & SERVICE SDN BHD' },
-    { docket: 'SDN00145401', doNo: '802141917', name: 'PANASONIC MANUFACTURING MALAYSIA BHD' },
-    { docket: 'SDN00145402', doNo: '802141782', name: 'SAMSUNG ELECTRONICS (M) SDN BHD' },
-    { docket: 'SDN00145403', doNo: '802108852', name: 'TOSHIBA TEC MALAYSIA SDN BHD' },
-    { docket: 'SDN00145404', doNo: '802108860', name: 'DAIKIN AIR-CONDITIONING (M) SDN BHD' },
-    { docket: 'SDN00145405', doNo: '802108873', name: 'SHARP ELECTRONICS MALAYSIA SDN BHD' },
-    { docket: 'SDN00145406', doNo: '802108874', name: 'LG ELECTRONICS MALAYSIA SDN BHD' },
-    { docket: 'SDN00145407', doNo: '802108881', name: 'MITSUBISHI ELECTRIC SALES MALAYSIA' },
-    { docket: 'SDN00145408', doNo: '802108890', name: 'HITACHI ASIA (MALAYSIA) SDN BHD' },
-    { docket: 'SDN00145409', doNo: '802108895', name: 'SONY EMCS (MALAYSIA) SDN BHD' },
+    {
+        docket: 'SDN00145400',
+        doNo: '802108845',
+        name: 'DAIKIN MALAYSIA SALES & SERVICE SDN BHD',
+    },
+    {
+        docket: 'SDN00145401',
+        doNo: '802141917',
+        name: 'PANASONIC MANUFACTURING MALAYSIA BHD',
+    },
+    {
+        docket: 'SDN00145402',
+        doNo: '802141782',
+        name: 'SAMSUNG ELECTRONICS (M) SDN BHD',
+    },
+    {
+        docket: 'SDN00145403',
+        doNo: '802108852',
+        name: 'TOSHIBA TEC MALAYSIA SDN BHD',
+    },
+    {
+        docket: 'SDN00145404',
+        doNo: '802108860',
+        name: 'DAIKIN AIR-CONDITIONING (M) SDN BHD',
+    },
+    {
+        docket: 'SDN00145405',
+        doNo: '802108873',
+        name: 'SHARP ELECTRONICS MALAYSIA SDN BHD',
+    },
+    {
+        docket: 'SDN00145406',
+        doNo: '802108874',
+        name: 'LG ELECTRONICS MALAYSIA SDN BHD',
+    },
+    {
+        docket: 'SDN00145407',
+        doNo: '802108881',
+        name: 'MITSUBISHI ELECTRIC SALES MALAYSIA',
+    },
+    {
+        docket: 'SDN00145408',
+        doNo: '802108890',
+        name: 'HITACHI ASIA (MALAYSIA) SDN BHD',
+    },
+    {
+        docket: 'SDN00145409',
+        doNo: '802108895',
+        name: 'SONY EMCS (MALAYSIA) SDN BHD',
+    },
 ];
 
 const FILTERS: { key: FilterKey; placeholder: string; label: string }[] = [
