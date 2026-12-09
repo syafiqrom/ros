@@ -18,7 +18,7 @@ const badgeClass: Record<NavBadgeVariant, string> = {
 };
 
 export function NavMain({ sections }: { sections: NavSection[] }) {
-    const { isCurrentUrl } = useCurrentUrl();
+    const { isCurrentOrParentUrl } = useCurrentUrl();
     const { navBadges } = usePage().props;
 
     return (
@@ -31,7 +31,7 @@ export function NavMain({ sections }: { sections: NavSection[] }) {
                             <SidebarMenuItem key={item.title}>
                                 <SidebarMenuButton
                                     render={<Link href={item.href} prefetch />}
-                                    isActive={isCurrentUrl(item.href)}
+                                    isActive={isCurrentOrParentUrl(item.href)}
                                     tooltip={{ children: item.title }}
                                 >
                                     {item.icon && <item.icon />}

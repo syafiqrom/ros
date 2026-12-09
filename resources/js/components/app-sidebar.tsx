@@ -5,6 +5,7 @@ import {
     ListChecks,
     MapPin,
     Package,
+    Settings,
     Truck,
     Users,
 } from 'lucide-react';
@@ -27,6 +28,7 @@ import { index as orders } from '@/routes/orders';
 import { index as logsheets } from '@/routes/logsheets';
 import { index as joborders } from '@/routes/joborders';
 import { index as locations } from '@/routes/locations';
+import { index as facilities } from '@/routes/settings/facilities';
 import type { NavSection } from '@/types';
 
 const navSections: NavSection[] = [
@@ -62,6 +64,12 @@ const navSections: NavSection[] = [
                 title: 'Users',
                 href: users(),
                 icon: Users,
+                managerOnly: true,
+            },
+            {
+                title: 'Settings',
+                href: facilities(),
+                icon: Settings,
                 managerOnly: true,
             },
             // TODO: Settings (Settings icon)

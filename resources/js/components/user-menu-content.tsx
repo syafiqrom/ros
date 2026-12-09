@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { LogOut, Settings } from 'lucide-react';
+import { LogOut, UserCog } from 'lucide-react';
 import {
     DropdownMenuGroup,
     DropdownMenuItem,
@@ -40,8 +40,8 @@ export function UserMenuContent({ user }: Props) {
                 <DropdownMenuItem
                     render={<Link href={edit()} prefetch onClick={cleanup} />}
                 >
-                    <Settings />
-                    Settings
+                    <UserCog />
+                    Account
                 </DropdownMenuItem>
             </DropdownMenuGroup>
 
