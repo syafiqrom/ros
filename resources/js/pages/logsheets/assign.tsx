@@ -57,7 +57,7 @@ export default function AssignLogsheet({
     orders_in_zone,
 }: Props) {
     const [orderQuery, setOrderQuery] = useState('');
-    const [jobQuery, setJobQuery] = useState('');
+    const [jobQuery] = useState('');
     const [selected, setSelected] = useState<Set<number>>(new Set());
     const [processing, setProcessing] = useState(false);
 
@@ -148,7 +148,7 @@ export default function AssignLogsheet({
                             <Input
                                 value={orderQuery}
                                 onChange={(e) => setOrderQuery(e.target.value)}
-                                placeholder="Search DO or customer..."
+                                placeholder="Search DO or customer"
                             />
 
                             {filteredOrders.length > 0 && (
@@ -243,11 +243,6 @@ export default function AssignLogsheet({
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">
-                            <Input
-                                value={jobQuery}
-                                onChange={(e) => setJobQuery(e.target.value)}
-                                placeholder="Search DO or customer..."
-                            />
                             <ScrollArea className="h-[430px]">
                                 {filteredJobs.length === 0 ? (
                                     <p className="p-6 text-center text-sm text-muted-foreground">

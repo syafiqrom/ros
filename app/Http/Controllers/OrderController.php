@@ -2,22 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Imports\OrderImport;
+use App\Imports\OrderPreviewImport;
+use App\Jobs\ImportOrders;
 use App\Models\Order;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
-use Maatwebsite\Excel\Facades\Excel;
 
 class OrderController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
     public function index(): Response
     {
         return Inertia::render('orders/index', [
@@ -25,31 +23,85 @@ class OrderController extends Controller
         ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
+    public function map(): Response
+    {
+        return Inertia::render('orders/map-view');
+    }
+
+    // Import flow: form -> preview -> store -> status
+
+    public function import(Request $request): Response
+    {
+        $token = $request->query('token');
+        $preview = is_string($token) ? Cache::get("import-preview:$token") : null;
+
+        return Inertia::render('orders/import', [
+            'preview' => $preview ? Arr::except($preview, ['path']) : null,
+        ]);
+    }
+
+    public function preview(Request $request)
+    {
+        $request->validate(['file' => $this->fileRules()]);
+
+        $file = $request->file('file');
+        $token = (string) Str::uuid();
+        $path = $file->storeAs('imports', $token.'.upload', 'local');
+        $parser = new OrderPreviewImport;
+
+        try {
+            $parser->parse(Storage::disk('local')->path($path));
+        } catch (\Throwable $e) {
+            report($e);
+            Storage::disk('local')->delete($path);
+
+            return back()->withErrors(['file' => 'Could not read this file.']);
+        }
+
+        if ($missing = $parser->missingColumns()) {
+            Storage::disk('local')->delete($path);
+
+            return back()->withErrors(['file' => 'Missing columns: '.implode(', ', $missing)]);
+        }
+
+        $parser->resolveDuplicates();
+
+        Cache::put("import-preview:$token", [
+            'token' => $token,
+            'path' => $path,
+            'file' => [
+                'name' => $file->getClientOriginalName(),
+                'rows' => $parser->rows,
+                'columns' => count($parser->headings),
+                'size' => $file->getSize(),
+            ],
+            'counts' => $parser->counts(),
+            'newAddresses' => $parser->newAddressCount(),
+            'volume' => round($parser->volume(), 1),
+            'deliveryDates' => $parser->deliveryDates(),
+            'zones' => $parser->zones(),
+            'newRows' => $parser->displayRows(),
+            'skippedRows' => $parser->skipped,
+        ], 3600);
+
+        return redirect()->route('orders.import', ['token' => $token]);
+    }
+
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'file' => [
-                'required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:10240',
-                function ($attribute, $value, $fail) {
-                    if (! str_starts_with($value->getClientOriginalName(), 'DO')) {
-                        $fail('The file name must start with DO.');
-                    }
-                },
-            ],
-        ]);
+        $data = $request->validate(['token' => ['required', 'uuid']]);
+
+        $preview = Cache::get("import-preview:{$data['token']}");
+        abort_if(! $preview, 422, 'Preview expired. Please upload the file again.');
 
         $id = (string) Str::uuid();
         Cache::put("import:$id", ['status' => 'queued', 'total' => null], 3600);
         Cache::put("import:$id:processed", 0, 3600);
 
-        Excel::queueImport(new OrderImport($id), $validated['file']);
+        ImportOrders::dispatch($id, $preview['path'], $preview['file']['rows']);
 
         return redirect()
-            ->route('orders.index')
-            ->with('success', 'Import started.')
+            ->route('orders.import', ['token' => $data['token']])
             ->with('import_id', $id);
     }
 
@@ -69,8 +121,44 @@ class OrderController extends Controller
         return response()->json($meta + ['processed' => $processed]);
     }
 
-    public function map(): Response
+    public function template()
     {
-        return Inertia::render('orders/map-view');
+        return response()->streamDownload(function () {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, OrderPreviewImport::REQUIRED, "\t", '"', '');
+            fputcsv($out, ['8001245598', '20261126', 'Example Sdn Bhd', 'No 1, Jalan 1', 'Taman Example', 'Petaling Jaya', 'Selangor', 'L01', '1.500'], "\t", '"', '');
+            fclose($out);
+        }, 'DO_template.txt', ['Content-Type' => 'text/plain']);
+    }
+
+    public function skipped(string $token)
+    {
+        $preview = Cache::get("import-preview:$token");
+        abort_if(! $preview, 404);
+
+        return response()->streamDownload(function () use ($preview) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['row', 'vbeln', 'name', 'type', 'reason']);
+            foreach ($preview['skippedRows'] as $r) {
+                fputcsv($out, [$r['row'], $r['vbeln'], $r['name'], $r['type'], $r['reason']]);
+            }
+            fclose($out);
+        }, 'skipped_rows.csv', ['Content-Type' => 'text/csv']);
+    }
+
+    private function fileRules(): array
+    {
+        return [
+            'required', 'file', 'max:10240',
+            function ($attribute, $value, $fail) {
+                $ext = strtolower($value->getClientOriginalExtension());
+                if (! in_array($ext, ['xlsx', 'xls', 'csv', 'txt'], true)) {
+                    $fail('The file must be an xlsx, xls, csv or txt file.');
+                }
+                if (! str_starts_with($value->getClientOriginalName(), 'DO')) {
+                    $fail('The file name must start with DO.');
+                }
+            },
+        ];
     }
 }

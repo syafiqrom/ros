@@ -3,7 +3,6 @@
 use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\JobOrderAttachmentController;
 use App\Http\Controllers\JobOrderController;
-use App\Http\Controllers\KpiController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\LogsheetController;
 use App\Http\Controllers\OrderController;
@@ -22,24 +21,23 @@ Route::middleware(['auth'])->group(function () {
     Route::get('locations/{location}/edit', [LocationController::class, 'edit'])->name('locations.edit');
     Route::put('locations/{location}', [LocationController::class, 'update'])->name('locations.update');
 
-    Route::get('kpi', [KpiController::class, 'index'])->name('kpi.index');
-    Route::post('kpi', [KpiController::class, 'store'])->name('kpi.store');
-
     Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
     Route::post('orders', [OrderController::class, 'store'])->name('orders.store');
-    Route::get('orders/import/{id}/status', [OrderController::class, 'importStatus'])
-        ->name('orders.import.status');
     Route::get('orders/map', [OrderController::class, 'map'])->name('orders.map');
+
+    Route::get('orders/import', [OrderController::class, 'import'])->name('orders.import');
+    Route::get('orders/import/template', [OrderController::class, 'template'])->name('orders.import.template');
+    Route::post('orders/import/preview', [OrderController::class, 'preview'])->name('orders.import.preview');
+    Route::get('orders/import/{id}/status', [OrderController::class, 'importStatus']);
+    Route::get('orders/import/{token}/skipped', [OrderController::class, 'skipped']);
 
     Route::get('logsheets', [LogsheetController::class, 'index'])->name('logsheets.index');
     Route::get('logsheets/create', [LogsheetController::class, 'create'])->name('logsheets.create');
+    Route::get('logsheets/example', [LogsheetController::class, 'example'])->name('logsheets.example');
     Route::post('logsheets', [LogsheetController::class, 'store'])->name('logsheets.store');
     Route::get('logsheets/{logsheet}', [LogsheetController::class, 'show'])->name('logsheets.show');
-    Route::get('logsheets/{logsheet}/assign', [LogsheetController::class, 'assign'])
-        ->name('logsheets.assign');
-    Route::post('logsheets/{logsheet}/joborders', [JobOrderController::class, 'store'])
-        ->name('logsheets.joborders.store');
-
+    Route::get('logsheets/{logsheet}/assign', [LogsheetController::class, 'assign'])->name('logsheets.assign');
+    Route::post('logsheets/{logsheet}/joborders', [JobOrderController::class, 'store'])->name('logsheets.joborders.store');
     Route::get('joborders', [JobOrderController::class, 'index'])->name('joborders.index');
     Route::get('joborders/create', [JobOrderController::class, 'create'])->name('joborders.create');
     Route::get('joborders/{joborder}', [JobOrderController::class, 'show'])->name('joborders.show');

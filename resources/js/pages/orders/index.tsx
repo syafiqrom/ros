@@ -1,11 +1,14 @@
 import * as React from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { columns, type Order } from './columns';
 import { DataTable } from '@/components/ui/data-table';
-import { index as orderRoute, store } from '@/routes/orders';
-import { ImportPopover } from '@/components/import-popover';
+import {
+    index as orderRoute,
+    importMethod as importRoute,
+} from '@/routes/orders';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DatePicker } from '@/components/date-picker';
+import { Button } from '@/components/ui/button';
 import {
     Card,
     CardHeader,
@@ -77,7 +80,6 @@ export default function OrderPage({ orders }: { orders: Order[] }) {
     const [status, setStatus] = React.useState('unassigned');
     const [zone, setZone] = React.useState<string | null>(null);
 
-    // Filter kpi_reports by Est Delivery Date
     const filteredOrders = React.useMemo(() => {
         return orders.filter((row) => {
             if (date && !(row.pdate && isSameDay(parseISO(row.pdate), date)))
@@ -165,13 +167,9 @@ export default function OrderPage({ orders }: { orders: Order[] }) {
                         </>
                     }
                     toolbar={
-                        <ImportPopover
-                            title="Import Order"
-                            description="Select Order files to import."
-                            accept=".xlsx,.xls,.csv,.txt"
-                            route={store().url}
-                            statusUrl={(id) => `/orders/import/${id}/status`}
-                        />
+                        <Button onClick={() => router.visit(importRoute().url)}>
+                            Import Orders
+                        </Button>
                     }
                 />
             </div>

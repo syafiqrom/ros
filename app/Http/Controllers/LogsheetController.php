@@ -113,4 +113,9 @@ class LogsheetController extends Controller
             'vehicle_id' => 'nullable|exists:vehicles,id',
         ];
     }
+
+    public function example(): Response
+    {
+        return Inertia::render('logsheets/example');
+    }
 }
