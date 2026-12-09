@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\JobOrderAttachmentController;
 use App\Http\Controllers\JobOrderController;
 use App\Http\Controllers\KpiController;
@@ -51,6 +52,15 @@ Route::middleware(['auth'])->group(function () {
     Route::delete('joborders/{joborder}/attachments/{attachment}', [JobOrderAttachmentController::class, 'destroy'])
         ->name('joborders.attachments.destroy')
         ->scopeBindings();
+
+    Route::middleware('can:manage-settings')
+        ->prefix('settings')
+        ->name('settings.')
+        ->group(function () {
+            Route::resource('facilities', FacilityController::class)->except('show');
+            Route::patch('facilities/{facility}/default', [FacilityController::class, 'makeDefault'])
+                ->name('facilities.default');
+        });
 });
 
 require __DIR__.'/settings.php';
