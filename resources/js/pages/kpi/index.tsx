@@ -47,16 +47,6 @@ export default function KPIPage({ kpi_reports }: { kpi_reports: KPI[] }) {
                     columns={columns}
                     data={filteredReports}
                     filterColumn="job_no"
-                    filterPlaceholder="Search job number..."
-                    toolbar={
-                        <ImportPopover
-                            title="Import KPI Report"
-                            description="Select KPI_Report_ files to import."
-                            accept=".xlsx,.xls,.csv"
-                            route={store.url()}
-                            statusUrl={(id) => `/kpi/import/${id}/status`}
-                        />
-                    }
                 />
             </div>
         </>

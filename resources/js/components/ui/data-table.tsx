@@ -178,112 +178,112 @@ export function DataTable<TData extends RowData>({
             <div className="flex flex-col gap-4 lg:flex-row">
                 <div className="min-w-0 flex-1">
 
-            <div className="overflow-hidden rounded-md border">
-                <Table>
-                    <TableHeader>
-                        {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow key={headerGroup.id}>
-                                {headerGroup.headers.map((header) => (
-                                    <TableHead key={header.id}>
-                                        {header.isPlaceholder ? null : (
-                                            <table.FlexRender header={header} />
-                                        )}
-                                    </TableHead>
+                    <div className="overflow-hidden rounded-md border">
+                        <Table>
+                            <TableHeader>
+                                {table.getHeaderGroups().map((headerGroup) => (
+                                    <TableRow key={headerGroup.id}>
+                                        {headerGroup.headers.map((header) => (
+                                            <TableHead key={header.id}>
+                                                {header.isPlaceholder ? null : (
+                                                    <table.FlexRender header={header} />
+                                                )}
+                                            </TableHead>
+                                        ))}
+                                    </TableRow>
                                 ))}
-                            </TableRow>
-                        ))}
-                    </TableHeader>
-                    <TableBody>
-                        {table.getRowModel().rows?.length ? (
-                            table.getRowModel().rows.map((row) => (
-                                <TableRow
-                                    key={row.id}
-                                    data-state={row.getIsSelected() && "selected"}
-                                >
-                                    {row.getVisibleCells().map((cell) => (
-                                        <TableCell key={cell.id}>
-                                            <table.FlexRender cell={cell} />
+                            </TableHeader>
+                            <TableBody>
+                                {table.getRowModel().rows?.length ? (
+                                    table.getRowModel().rows.map((row) => (
+                                        <TableRow
+                                            key={row.id}
+                                            data-state={row.getIsSelected() && "selected"}
+                                        >
+                                            {row.getVisibleCells().map((cell) => (
+                                                <TableCell key={cell.id}>
+                                                    <table.FlexRender cell={cell} />
+                                                </TableCell>
+                                            ))}
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell
+                                            colSpan={columns.length}
+                                            className="h-24 text-center"
+                                        >
+                                            No results.
                                         </TableCell>
-                                    ))}
-                                </TableRow>
-                            ))
-                        ) : (
-                            <TableRow>
-                                <TableCell
-                                    colSpan={columns.length}
-                                    className="h-24 text-center"
-                                >
-                                    No results.
-                                </TableCell>
-                            </TableRow>
-                        )}
-                    </TableBody>
-                </Table>
-            </div>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
 
-            {/* Pagination */}
-            <div className="flex items-center justify-between py-4">
-                <div className="text-sm text-muted-foreground">
-                    {table.getFilteredSelectedRowModel().rows.length} of{" "}
-                    {table.getFilteredRowModel().rows.length} row(s) selected.
-                </div>
+                    {/* Pagination */}
+                    <div className="flex items-center justify-between py-4">
+                        <div className="text-sm text-muted-foreground">
+                            {table.getFilteredSelectedRowModel().rows.length} of{" "}
+                            {table.getFilteredRowModel().rows.length} row(s) selected.
+                        </div>
 
-                <div className="flex">
-                    <RowsPerPage
-                        value={pagination.pageSize}
-                        onChange={(size) => table.setPageSize(size)}
-                    />
+                        <div className="flex">
+                            <RowsPerPage
+                                value={pagination.pageSize}
+                                onChange={(size) => table.setPageSize(size)}
+                            />
 
-                    {pageCount > 1 && (
-                        <Pagination className="mx-0 w-auto">
-                            <PaginationContent>
-                                <PaginationItem>
-                                    <PaginationPrevious
-                                        href="#"
-                                        aria-disabled={!table.getCanPreviousPage()}
-                                        className={!table.getCanPreviousPage() ? "pointer-events-none opacity-50" : ""}
-                                        onClick={(e) => {
-                                            e.preventDefault()
-                                            table.previousPage()
-                                        }}
-                                    />
-                                </PaginationItem>
-
-                                {getPageItems(currentPage, pageCount).map((item, i) => (
-                                    <PaginationItem key={`${item}-${i}`}>
-                                        {item === "ellipsis" ? (
-                                            <PaginationEllipsis />
-                                        ) : (
-                                            <PaginationLink
+                            {pageCount > 1 && (
+                                <Pagination className="mx-0 w-auto">
+                                    <PaginationContent>
+                                        <PaginationItem>
+                                            <PaginationPrevious
                                                 href="#"
-                                                isActive={item === currentPage}
+                                                aria-disabled={!table.getCanPreviousPage()}
+                                                className={!table.getCanPreviousPage() ? "pointer-events-none opacity-50" : ""}
                                                 onClick={(e) => {
                                                     e.preventDefault()
-                                                    table.setPageIndex(item)
+                                                    table.previousPage()
                                                 }}
-                                            >
-                                                {item + 1}
-                                            </PaginationLink>
-                                        )}
-                                    </PaginationItem>
-                                ))}
+                                            />
+                                        </PaginationItem>
 
-                                <PaginationItem>
-                                    <PaginationNext
-                                        href="#"
-                                        aria-disabled={!table.getCanNextPage()}
-                                        className={!table.getCanNextPage() ? "pointer-events-none opacity-50" : ""}
-                                        onClick={(e) => {
-                                            e.preventDefault()
-                                            table.nextPage()
-                                        }}
-                                    />
-                                </PaginationItem>
-                            </PaginationContent>
-                        </Pagination>
-                    )}
-                </div>
-            </div>
+                                        {getPageItems(currentPage, pageCount).map((item, i) => (
+                                            <PaginationItem key={`${item}-${i}`}>
+                                                {item === "ellipsis" ? (
+                                                    <PaginationEllipsis />
+                                                ) : (
+                                                    <PaginationLink
+                                                        href="#"
+                                                        isActive={item === currentPage}
+                                                        onClick={(e) => {
+                                                            e.preventDefault()
+                                                            table.setPageIndex(item)
+                                                        }}
+                                                    >
+                                                        {item + 1}
+                                                    </PaginationLink>
+                                                )}
+                                            </PaginationItem>
+                                        ))}
+
+                                        <PaginationItem>
+                                            <PaginationNext
+                                                href="#"
+                                                aria-disabled={!table.getCanNextPage()}
+                                                className={!table.getCanNextPage() ? "pointer-events-none opacity-50" : ""}
+                                                onClick={(e) => {
+                                                    e.preventDefault()
+                                                    table.nextPage()
+                                                }}
+                                            />
+                                        </PaginationItem>
+                                    </PaginationContent>
+                                </Pagination>
+                            )}
+                        </div>
+                    </div>
                 </div>
                 {aside}
             </div>
