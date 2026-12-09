@@ -32,6 +32,11 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-deliveries', function (User $user): bool {
             return in_array($user->role, ['manager', 'planner'], true);
         });
+
+        // only manager can manage users
+        Gate::define('manage-users', function (User $user): bool {
+            return $user->role === 'manager';
+        });
     }
 
     /**

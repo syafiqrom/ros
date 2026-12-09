@@ -1,17 +1,14 @@
 import { usePage, Link } from '@inertiajs/react';
 import {
-    BookOpen,
-    FolderGit2,
+    ClipboardList,
     LayoutGrid,
-    Users,
-    Truck,
+    ListChecks,
+    MapPin,
     Package,
-    Sheet,
-    ListCheck,
-    MapPinned,
+    Truck,
+    Users,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -30,60 +27,45 @@ import { index as orders } from '@/routes/orders';
 import { index as logsheets } from '@/routes/logsheets';
 import { index as joborders } from '@/routes/joborders';
 import { index as locations } from '@/routes/locations';
-import type { NavItem } from '@/types';
+import type { NavSection } from '@/types';
 
-const mainNavItems: NavItem[] = [
+const navSections: NavSection[] = [
     {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
+        label: 'Operations',
+        items: [
+            { title: 'Dashboard', href: dashboard(), icon: LayoutGrid },
+            {
+                title: 'Orders',
+                href: orders(),
+                icon: Package,
+                badgeKey: 'orders',
+                badgeVariant: 'neutral',
+            },
+            { title: 'Logsheets', href: logsheets(), icon: ClipboardList },
+            { title: 'Jobs', href: joborders(), icon: ListChecks },
+            // TODO: Live tracking (Radar icon, badgeVariant 'success' for "x live")
+        ],
     },
+    // TODO: Insights section - Reports (ChartColumn icon)
     {
-        title: 'Order',
-        href: orders(),
-        icon: Package,
-    },
-    {
-        title: 'Logsheet',
-        href: logsheets(),
-        icon: Sheet,
-    },
-    {
-        title: 'Jobs',
-        href: joborders(),
-        icon: ListCheck,
-    },
-    {
-        title: 'Trucks',
-        href: vehicles(),
-        icon: Truck,
-    },
-    {
-        title: 'Locations',
-        href: locations(),
-        icon: MapPinned,
-        badgeKey: 'locations',
-    },
-];
-
-const managerNavItems: NavItem[] = [
-    {
-        title: 'Users',
-        href: users(),
-        icon: Users,
-    },
-];
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
+        label: 'Manage',
+        items: [
+            { title: 'Trucks', href: vehicles(), icon: Truck },
+            {
+                title: 'Locations',
+                href: locations(),
+                icon: MapPin,
+                badgeKey: 'locations',
+                badgeVariant: 'warning',
+            },
+            {
+                title: 'Users',
+                href: users(),
+                icon: Users,
+                managerOnly: true,
+            },
+            // TODO: Settings (Settings icon)
+        ],
     },
 ];
 
@@ -91,9 +73,14 @@ export function AppSidebar() {
     const { auth } = usePage().props;
     const isManager = auth.user.role === 'manager';
 
-    const navItems = isManager
-        ? [...mainNavItems, ...managerNavItems]
-        : mainNavItems;
+    const sections = navSections
+        .map((section) => ({
+            ...section,
+            items: section.items.filter(
+                (item) => !item.managerOnly || isManager,
+            ),
+        }))
+        .filter((section) => section.items.length > 0);
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -111,11 +98,10 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={navItems} />
+                <NavMain sections={sections} />
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

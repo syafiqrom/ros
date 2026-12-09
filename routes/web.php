@@ -14,7 +14,7 @@ Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
-    Route::resource('users', UserController::class);
+    Route::resource('users', UserController::class)->middleware('can:manage-users');
     Route::resource('vehicles', VehicleController::class);
 
     Route::get('locations', [LocationController::class, 'index'])->name('locations.index');
