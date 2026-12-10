@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             VehicleSeeder::class,
             OrderSeeder::class,
+            FailedReasonSeeder::class,
         ]);
     }
 }

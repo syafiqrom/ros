@@ -15,9 +15,7 @@ import {
 import { Button } from '@/components/ui/button';
 import {
     Card,
-    CardAction,
     CardContent,
-    CardDescription,
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
@@ -65,8 +63,22 @@ export default function FacilitiesPage({
     }
 
     return (
-        <>
+        <div className="flex flex-col gap-4">
             <Head title="Facilities" />
+
+            <div className="flex flex-wrap items-start justify-between gap-4">
+                <div>
+                    <h3 className="text-lg font-semibold">Facilities</h3>
+                    <p className="text-sm text-muted-foreground">
+                        Starting points for logsheets. Runs start from the
+                        default facility.
+                    </p>
+                </div>
+                <Button render={<Link href={create()} />}>
+                    <Plus />
+                    Add facility
+                </Button>
+            </div>
 
             <Card size="sm">
                 <CardHeader>
@@ -74,19 +86,6 @@ export default function FacilitiesPage({
                         {facilities.length}{' '}
                         {facilities.length === 1 ? 'facility' : 'facilities'}
                     </CardTitle>
-                    <CardDescription>
-                        Starting points for logsheets. Runs start from the
-                        default facility.
-                    </CardDescription>
-                    <CardAction>
-                        <Button
-                            variant="outline"
-                            render={<Link href={create()} />}
-                        >
-                            <Plus />
-                            Add facility
-                        </Button>
-                    </CardAction>
                 </CardHeader>
 
                 <CardContent className="flex flex-col divide-y">
@@ -230,7 +229,7 @@ export default function FacilitiesPage({
                     </AlertDialogFooter>
                 </AlertDialogContent>
             </AlertDialog>
-        </>
+        </div>
     );
 }
 

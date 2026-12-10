@@ -19,9 +19,9 @@ class JobOrder extends Model
         'start_time',
         'end_time',
         'drive_duration',
-        'unload_duration',
         'status',
-        'reason',
+        'failed_reason_id',
+        'other_reason',
     ];
 
     public function logsheet(): BelongsTo
@@ -32,6 +32,11 @@ class JobOrder extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
+    }
+
+    public function failedReason(): BelongsTo
+    {
+        return $this->belongsTo(FailedReason::class);
     }
 
     public function attachments(): HasMany

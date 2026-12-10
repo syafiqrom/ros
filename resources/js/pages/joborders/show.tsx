@@ -393,9 +393,19 @@ export default function ShowJobOrder({
                                                 ? 'Failure details'
                                                 : 'Cancellation details'}
                                         </p>
-                                        {joborder.reason && (
+                                        {joborder.failed_reason &&
+                                            !joborder.failed_reason
+                                                .is_other && (
+                                                <p className="mt-1">
+                                                    {
+                                                        joborder.failed_reason
+                                                            .label
+                                                    }
+                                                </p>
+                                            )}
+                                        {joborder.other_reason && (
                                             <p className="mt-1">
-                                                "{joborder.reason}"
+                                                "{joborder.other_reason}"
                                             </p>
                                         )}
                                     </div>

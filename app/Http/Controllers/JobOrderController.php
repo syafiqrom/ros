@@ -34,6 +34,7 @@ class JobOrderController extends Controller
                 'logsheet.vehicle:id,plate_number',
                 'attachments.uploader:id,name',
                 'attachments.uploaderVehicle:id,plate_number',
+                'failedReason:id,label,is_other',
             ]),
             'canManageDeliveries' => $request->user()->can('manage-deliveries'),
             'from' => $request->query('from') === 'jobs' ? 'jobs' : 'logsheet',

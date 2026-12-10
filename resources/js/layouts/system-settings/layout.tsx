@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Warehouse } from 'lucide-react';
+import { Clock, Smartphone, Warehouse } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -7,11 +7,15 @@ import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
 import { index as facilitiesIndex } from '@/routes/settings/facilities';
+import { edit as batchesEdit } from '@/routes/settings/batches';
+import { edit as driverAppEdit } from '@/routes/settings/driver-app';
 import type { NavItem } from '@/types';
 
 const settingsNavItems: NavItem[] = [
     { title: 'Facilities', href: facilitiesIndex(), icon: Warehouse },
-    // TODO: Zones, Batches, Delivery rules, Driver app, Notifications, General
+    { title: 'Batches', href: batchesEdit(), icon: Clock },
+    { title: 'Driver App', href: driverAppEdit(), icon: Smartphone },
+    // TODO: Zones, General
 ];
 
 export default function SystemSettingsLayout({ children }: PropsWithChildren) {

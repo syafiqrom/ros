@@ -36,9 +36,10 @@ export type JobOrder = {
     start_time: string | null;
     end_time: string | null;
     drive_duration: number | null;
-    unload_duration: number | null;
     status: 'pending' | 'delivered' | 'failed' | 'cancelled';
-    reason: string | null;
+    failed_reason_id: number | null;
+    failed_reason?: { id: number; label: string; is_other: boolean } | null;
+    other_reason: string | null;
 };
 
 export const jobStatusBadge: Record<

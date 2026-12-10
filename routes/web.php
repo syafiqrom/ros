@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\BatchSettingController;
+use App\Http\Controllers\DriverAppSettingController;
 use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\JobOrderAttachmentController;
 use App\Http\Controllers\JobOrderController;
@@ -58,6 +60,11 @@ Route::middleware(['auth'])->group(function () {
             Route::resource('facilities', FacilityController::class)->except('show');
             Route::patch('facilities/{facility}/default', [FacilityController::class, 'makeDefault'])
                 ->name('facilities.default');
+            Route::get('batches', [BatchSettingController::class, 'edit'])->name('batches.edit');
+            Route::put('batches', [BatchSettingController::class, 'update'])->name('batches.update');
+            Route::get('driver-app', [DriverAppSettingController::class, 'edit'])->name('driver-app.edit');
+            Route::put('driver-app', [DriverAppSettingController::class, 'update'])->name('driver-app.update');
+            Route::put('driver-app/password', [DriverAppSettingController::class, 'updatePassword'])->name('driver-app.password');
         });
 });
 
