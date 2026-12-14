@@ -3,11 +3,13 @@
 use App\Http\Controllers\BatchSettingController;
 use App\Http\Controllers\DriverAppSettingController;
 use App\Http\Controllers\FacilityController;
+use App\Http\Controllers\GeneralSettingController;
 use App\Http\Controllers\JobOrderAttachmentController;
 use App\Http\Controllers\JobOrderController;
 use App\Http\Controllers\LocationController;
 use App\Http\Controllers\LogsheetController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VehicleController;
 use Illuminate\Support\Facades\Route;
@@ -65,6 +67,16 @@ Route::middleware(['auth'])->group(function () {
             Route::get('driver-app', [DriverAppSettingController::class, 'edit'])->name('driver-app.edit');
             Route::put('driver-app', [DriverAppSettingController::class, 'update'])->name('driver-app.update');
             Route::put('driver-app/password', [DriverAppSettingController::class, 'updatePassword'])->name('driver-app.password');
+            Route::get('general', [GeneralSettingController::class, 'edit'])->name('general.edit');
+            Route::put('general', [GeneralSettingController::class, 'update'])->name('general.update');
+        });
+
+    Route::middleware('can:view-reports')
+        ->prefix('reports')
+        ->name('reports.')
+        ->group(function () {
+            Route::redirect('/', '/reports/delivery-performance')->name('index');
+            Route::get('delivery-performance', [ReportController::class, 'deliveryPerformance'])->name('delivery-performance');
         });
 });
 

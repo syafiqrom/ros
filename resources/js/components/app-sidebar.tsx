@@ -1,5 +1,6 @@
 import { usePage, Link } from '@inertiajs/react';
 import {
+    ChartColumn,
     ClipboardList,
     LayoutGrid,
     ListChecks,
@@ -29,6 +30,7 @@ import { index as logsheets } from '@/routes/logsheets';
 import { index as joborders } from '@/routes/joborders';
 import { index as locations } from '@/routes/locations';
 import { index as facilities } from '@/routes/settings/facilities';
+import { deliveryPerformance } from '@/routes/reports';
 import type { NavSection } from '@/types';
 
 const navSections: NavSection[] = [
@@ -48,7 +50,17 @@ const navSections: NavSection[] = [
             // TODO: Live tracking (Radar icon, badgeVariant 'success' for "x live")
         ],
     },
-    // TODO: Insights section - Reports (ChartColumn icon)
+    {
+        label: 'Insights',
+        items: [
+            {
+                title: 'Reports',
+                href: deliveryPerformance(),
+                icon: ChartColumn,
+                managerOnly: true,
+            },
+        ],
+    },
     {
         label: 'Manage',
         items: [

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\Location;
 use App\Models\Order;
+use App\Models\Setting;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -39,7 +40,7 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
+            'name' => fn () => Setting::get('general')['company_name'],
             'auth' => [
                 'user' => $request->user(),
             ],

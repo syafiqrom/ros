@@ -26,8 +26,6 @@ class Setting extends Model
         ],
         'general' => [
             'company_name' => 'StarCartage Sdn. Bhd.',
-            'timezone' => 'Asia/Kuala_Lumpur',
-            'currency' => 'MYR',
             'working_days' => [1, 2, 3, 4, 5, 6],
             'offline_after_min' => 10,
         ],

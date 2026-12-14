@@ -1,0 +1,161 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Logsheet;
+use App\Models\Setting;
+use App\Models\Vehicle;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonPeriod;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class ReportController extends Controller
+{
+    private const MAX_DAYS = 31;
+
+    private const FINISHED = ['delivered', 'failed', 'cancelled'];
+
+    private const COUNTS = "SUM(CASE WHEN job_orders.status = 'delivered' THEN 1 ELSE 0 END) AS delivered, "
+        ."SUM(CASE WHEN job_orders.status = 'failed' THEN 1 ELSE 0 END) AS failed, "
+        ."SUM(CASE WHEN job_orders.status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled";
+
+    public function deliveryPerformance(Request $request): Response
+    {
+        $filters = $this->filters($request);
+
+        $base = $this->filteredJobs($filters)
+            ->whereIn('job_orders.status', self::FINISHED);
+
+        // totals for the KPI cards
+        $totals = (clone $base)
+            ->selectRaw(self::COUNTS.', COUNT(DISTINCT job_orders.logsheet_id) AS logsheets')
+            ->first();
+
+        // per day for the chart (only working days, empty days still shown)
+        $byDate = (clone $base)
+            ->selectRaw('logsheets.delivery_date AS date, '.self::COUNTS)
+            ->groupBy('logsheets.delivery_date')
+            ->get()
+            ->keyBy('date');
+
+        $workingDays = Setting::get('general')['working_days'];
+
+        $perDay = collect(CarbonPeriod::create($filters['from'], $filters['to']))
+            ->filter(fn ($day) => in_array($day->dayOfWeekIso, $workingDays, true))
+            ->map(fn ($day) => [
+                'date' => $day->toDateString(),
+                ...$this->counts($byDate->get($day->toDateString())),
+            ])
+            ->values();
+
+        // per truck for the table
+        $perTruck = (clone $base)
+            ->join('vehicles', 'vehicles.id', '=', 'logsheets.vehicle_id')
+            ->selectRaw('vehicles.id, vehicles.plate_number, '.self::COUNTS.', '
+                .'COUNT(DISTINCT job_orders.logsheet_id) AS logsheets, '
+                ."COUNT(DISTINCT CASE WHEN logsheets.batch = 'morning' THEN logsheets.id END) AS morning, "
+                ."COUNT(DISTINCT CASE WHEN logsheets.batch = 'afternoon' THEN logsheets.id END) AS afternoon")
+            ->groupBy('vehicles.id', 'vehicles.plate_number')
+            ->orderBy('vehicles.plate_number')
+            ->get()
+            ->map(fn ($row) => [
+                'id' => $row->id,
+                'plate_number' => $row->plate_number,
+                ...$this->counts($row),
+                'logsheets' => (int) $row->logsheets,
+                'morning' => (int) $row->morning,
+                'afternoon' => (int) $row->afternoon,
+            ]);
+
+        return Inertia::render('reports/delivery-performance', [
+            ...$this->filterProps($filters),
+            'totals' => [
+                ...$this->counts($totals),
+                'logsheets' => (int) $totals->logsheets,
+            ],
+            'perDay' => $perDay,
+            'perTruck' => $perTruck,
+        ]);
+    }
+
+    /**
+     * Read the shared report filters from the URL.
+     *
+     * @return array{from: CarbonImmutable, to: CarbonImmutable, vehicle: int|string|null, zone: string|null}
+     */
+    private function filters(Request $request): array
+    {
+        $validated = $request->validate([
+            'from' => ['nullable', 'date_format:Y-m-d'],
+            'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
+            'vehicle' => ['nullable', 'integer', 'exists:vehicles,id'],
+            'zone' => ['nullable', 'string', 'max:10'],
+        ]);
+
+        $to = isset($validated['to']) ? CarbonImmutable::parse($validated['to']) : CarbonImmutable::today();
+        $from = isset($validated['from']) ? CarbonImmutable::parse($validated['from']) : $to->subDays(6);
+
+        // Keep reports to MAX_DAYS at most (also covers hand-typed URLs).
+        if ($from->diffInDays($to) >= self::MAX_DAYS) {
+            $from = $to->subDays(self::MAX_DAYS - 1);
+        }
+
+        return [
+            'from' => $from,
+            'to' => $to,
+            'vehicle' => $validated['vehicle'] ?? null,
+            'zone' => $validated['zone'] ?? null,
+        ];
+    }
+
+    /**
+     * Jobs joined to their logsheet, with the date, truck and zone filters applied.
+     *
+     * @param  array{from: CarbonImmutable, to: CarbonImmutable, vehicle: int|string|null, zone: string|null}  $filters
+     */
+    private function filteredJobs(array $filters): Builder
+    {
+        return DB::table('job_orders')
+            ->join('logsheets', 'logsheets.id', '=', 'job_orders.logsheet_id')
+            ->whereBetween('logsheets.delivery_date', [$filters['from']->toDateString(), $filters['to']->toDateString()])
+            ->when($filters['vehicle'], fn ($query, $vehicleId) => $query->where('logsheets.vehicle_id', $vehicleId))
+            ->when($filters['zone'], fn ($query, $zone) => $query->where('logsheets.zone', $zone));
+    }
+
+    /**
+     * What every report page needs for the filter bar.
+     *
+     * @param  array{from: CarbonImmutable, to: CarbonImmutable, vehicle: int|string|null, zone: string|null}  $filters
+     * @return array<string, mixed>
+     */
+    private function filterProps(array $filters): array
+    {
+        return [
+            'filters' => [
+                'from' => $filters['from']->toDateString(),
+                'to' => $filters['to']->toDateString(),
+                'vehicle' => $filters['vehicle'],
+                'zone' => $filters['zone'],
+            ],
+            'vehicles' => Vehicle::query()->orderBy('plate_number')->get(['id', 'plate_number']),
+            'zones' => Logsheet::query()->distinct()->orderBy('zone')->pluck('zone'),
+            'maxDays' => self::MAX_DAYS,
+        ];
+    }
+
+    /**
+     * @return array{delivered: int, failed: int, cancelled: int}
+     */
+    private function counts(?object $row): array
+    {
+        return [
+            'delivered' => (int) ($row->delivered ?? 0),
+            'failed' => (int) ($row->failed ?? 0),
+            'cancelled' => (int) ($row->cancelled ?? 0),
+        ];
+    }
+}

@@ -41,6 +41,10 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-settings', function (User $user): bool {
             return $user->role === 'manager';
         });
+
+        Gate::define('view-reports', function (User $user): bool {
+            return $user->role === 'manager';
+        });
     }
 
     /**
