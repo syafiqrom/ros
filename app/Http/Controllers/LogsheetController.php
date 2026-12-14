@@ -91,7 +91,7 @@ class LogsheetController extends Controller
         $last = Logsheet::where('code', 'like', $prefix.'%')
             ->lockForUpdate()
             ->orderByRaw('LENGTH(code) DESC')
-            ->orderBy('code', 'DESC')
+            ->orderBy('code', 'desc')
             ->value('code');
 
         $number = $last ? ((int) substr($last, strlen($prefix))) + 1 : $start;
@@ -162,6 +162,7 @@ class LogsheetController extends Controller
         ]);
     }
 
+    /** @return array<string, mixed> */
     private function rules(?Logsheet $logsheet = null): array
     {
         return [

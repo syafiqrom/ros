@@ -5,6 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property array<string, mixed>|null $value
+ */
 class Setting extends Model
 {
     protected $fillable = ['section', 'value', 'updated_by'];
@@ -33,7 +36,7 @@ class Setting extends Model
 
     public static function get(string $section): array
     {
-        $saved = static::where('section', $section)->first()?->value ?? [];
+        $saved = static::where('section', $section)->first()->value ?? [];
 
         return array_replace_recursive(self::DEFAULTS[$section] ?? [], $saved);
     }
@@ -46,6 +49,7 @@ class Setting extends Model
         );
     }
 
+    /** @return BelongsTo<User, $this> */
     public function updater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'updated_by');

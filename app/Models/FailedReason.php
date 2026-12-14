@@ -19,11 +19,13 @@ class FailedReason extends Model
     }
 
     // A–Z, with "Others" always last
+    /** @param Builder<FailedReason> $query */
     public function scopeOrdered(Builder $query): void
     {
         $query->orderBy('is_other')->orderBy('label');
     }
 
+    /** @return HasMany<JobOrder, $this> */
     public function jobOrders(): HasMany
     {
         return $this->hasMany(JobOrder::class);

@@ -32,6 +32,7 @@ class Vehicle extends Model
         return $this->hasMany(Logsheet::class);
     }
 
+    /** @return HasManyThrough<JobOrder, Logsheet, $this> */
     public function jobOrders(): HasManyThrough
     {
         return $this->hasManyThrough(JobOrder::class, Logsheet::class);

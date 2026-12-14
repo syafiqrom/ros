@@ -250,12 +250,15 @@ export default function DeliveryPerformance({
                                             content={
                                                 <ChartTooltipContent
                                                     labelFormatter={(value) =>
-                                                        format(
-                                                            parseISO(
-                                                                String(value),
-                                                            ),
-                                                            'EEE, d MMM',
-                                                        )
+                                                        typeof value ===
+                                                            'string'
+                                                            ? format(
+                                                                parseISO(
+                                                                    value,
+                                                                ),
+                                                                'EEE, d MMM',
+                                                            )
+                                                            : ''
                                                     }
                                                 />
                                             }

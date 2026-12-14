@@ -7,6 +7,7 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 class OrderFileReader
 {
     /** lowercase header names, filled once iteration starts */
+    /** @var array<int, string> */
     public array $headers = [];
 
     public function __construct(private string $path) {}

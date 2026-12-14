@@ -7,6 +7,10 @@ use PhpOffice\PhpSpreadsheet\Shared\Date;
 
 trait ParsesOrderRows
 {
+    /**
+     * @param  array<int|string, mixed>  $row
+     * @return array<string, mixed>
+     */
     protected function normalize(array $row): array
     {
         return [

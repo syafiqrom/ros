@@ -24,16 +24,19 @@ class JobOrder extends Model
         'other_reason',
     ];
 
+    /** @return BelongsTo<Logsheet, $this> */
     public function logsheet(): BelongsTo
     {
         return $this->belongsTo(Logsheet::class);
     }
 
+    /** @return BelongsTo<Order, $this> */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
     }
 
+    /** @return BelongsTo<FailedReason, $this> */
     public function failedReason(): BelongsTo
     {
         return $this->belongsTo(FailedReason::class);
@@ -45,8 +48,16 @@ class JobOrder extends Model
         return $this->hasMany(JobOrderAttachment::class);
     }
 
+    /** @return HasOneThrough<Vehicle, Logsheet, $this> */
     public function vehicle(): HasOneThrough
     {
-        return $this->through('logsheet')->has('vehicle');
+        return $this->hasOneThrough(
+            Vehicle::class,
+            Logsheet::class,
+            'id',          // logsheets.id (key on the through table)
+            'id',          // vehicles.id (key on the related table)
+            'logsheet_id', // job_orders.logsheet_id (local key)
+            'vehicle_id',  // logsheets.vehicle_id (through table's local key)
+        );
     }
 }

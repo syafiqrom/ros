@@ -2,6 +2,7 @@
 
 namespace App\Imports;
 
+use App\Imports\Concerns\ParsesOrderRows;
 use App\Models\Location;
 use App\Models\Order;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -20,6 +21,8 @@ use Maatwebsite\Excel\Events\ImportFailed;
 
 class OrderImport implements ShouldQueue, ToModel, WithBatchInserts, WithChunkReading, WithEvents, WithHeadingRow, WithUpsertColumns, WithUpserts
 {
+    use ParsesOrderRows;
+
     /** hashes already seen in this chunk (avoids "row affected twice" on upsert) */
     private array $seen = [];
 

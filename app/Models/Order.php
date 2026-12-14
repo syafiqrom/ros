@@ -23,6 +23,7 @@ class Order extends Model
         'row_hash',
     ];
 
+    /** @return HasOne<JobOrder, $this> */
     public function jobOrder(): HasOne
     {
         return $this->hasOne(JobOrder::class);
