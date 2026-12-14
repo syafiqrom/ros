@@ -61,7 +61,6 @@ export default function LogsheetPage({
     const [status, setStatus] = React.useState('all');
     const [zone, setZone] = React.useState<string | null>(null);
     const [truck, setTruck] = React.useState<string | null>(null);
-    const [batch, setBatch] = React.useState('all');
 
     const stats = [
         {
@@ -125,10 +124,9 @@ export default function LogsheetPage({
                     return false;
                 if (zone && row.zone !== zone) return false;
                 if (truck && row.vehicle?.plate_number !== truck) return false;
-                if (batch !== 'all' && row.batch !== batch) return false;
                 return true;
             }),
-        [logsheets, date, zone, truck, batch],
+        [logsheets, date, zone, truck],
     );
 
     const counts = React.useMemo(() => {
@@ -161,12 +159,13 @@ export default function LogsheetPage({
                     <div className="grid">
                         <h1 className="text-2xl font-bold">Logsheets</h1>
                         <p className="text-muted-foreground">
-                            Plan each truck's run. One logsheet = one truck, one zone, one batch.
+                            Plan each truck's run. One logsheet = one truck, one
+                            zone, one batch.
                         </p>
                     </div>
 
                     <Button render={<Link href={create()} />}>
-                        <Plus className='size-4' />
+                        <Plus className="size-4" />
                         Create logsheet
                     </Button>
                 </div>
@@ -213,18 +212,6 @@ export default function LogsheetPage({
                                     ))}
                                 </TabsList>
                             </Tabs>
-
-                            {/* <Tabs value={batch} onValueChange={setBatch}>
-                                <TabsList>
-                                    <TabsTrigger value="all">All</TabsTrigger>
-                                    <TabsTrigger value="morning">
-                                        Morning
-                                    </TabsTrigger>
-                                    <TabsTrigger value="afternoon">
-                                        Afternoon
-                                    </TabsTrigger>
-                                </TabsList>
-                            </Tabs> */}
 
                             <DatePicker value={date} onChange={setDate} />
 

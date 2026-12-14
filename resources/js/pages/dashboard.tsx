@@ -2,20 +2,32 @@ import { Head, Link } from '@inertiajs/react';
 import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
 import { dashboard } from '@/routes';
 import { Button } from '@/components/ui/button';
-import { Plus, File, ListTodo, Package, OctagonX, ClipboardList } from 'lucide-react';
+import {
+    Plus,
+    File,
+    ListTodo,
+    Package,
+    OctagonX,
+    ClipboardList,
+} from 'lucide-react';
 import { create as createLogsheet } from '@/routes/logsheets';
 import { importMethod as importOrder } from '@/routes/orders';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardAction } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardAction,
+} from '@/components/ui/card';
 import {
     Table,
     TableBody,
     TableCaption,
     TableCell,
-    TableFooter,
     TableHead,
     TableHeader,
     TableRow,
-} from "@/components/ui/table"
+} from '@/components/ui/table';
 
 type Logsheet = {
     id: number;
@@ -90,12 +102,15 @@ export default function Dashboard({
                     </div>
 
                     <div className="flex gap-2">
-                        <Button variant="outline" render={<Link href={importOrder()} />}>
-                            <File className='size-4' />
+                        <Button
+                            variant="outline"
+                            render={<Link href={importOrder()} />}
+                        >
+                            <File className="size-4" />
                             Import DO Excel
                         </Button>
                         <Button render={<Link href={createLogsheet()} />}>
-                            <Plus className='size-4' />
+                            <Plus className="size-4" />
                             Create logsheet
                         </Button>
                     </div>
@@ -119,10 +134,12 @@ export default function Dashboard({
                         </Card>
                     ))}
                 </div>
-                <div className="grid grid-cols-2 gap-4 h-[50vh]">
+                <div className="grid h-[50vh] grid-cols-2 gap-4">
                     <div className="rounded-xl border">
                         <Table>
-                            <TableCaption className="sr-only">Ongoing logsheets</TableCaption>
+                            <TableCaption className="sr-only">
+                                Ongoing logsheets
+                            </TableCaption>
                             <TableHeader>
                                 <TableRow>
                                     <TableHead>Logsheet #</TableHead>
@@ -137,15 +154,27 @@ export default function Dashboard({
                                 {ongoing_logsheets.length > 0 ? (
                                     ongoing_logsheets.map((logsheet) => (
                                         <TableRow key={logsheet.id}>
-                                            <TableCell className="font-medium">{logsheet.code}</TableCell>
-                                            <TableCell>{logsheet.plate_number ?? '-'}</TableCell>
-                                            <TableCell>{logsheet.zone}</TableCell>
-                                            <TableCell>
-                                                {logsheet.job_completed}/{logsheet.job_count}
+                                            <TableCell className="font-medium">
+                                                {logsheet.code}
                                             </TableCell>
-                                            <TableCell className="capitalize">{logsheet.batch}</TableCell>
+                                            <TableCell>
+                                                {logsheet.plate_number ?? '-'}
+                                            </TableCell>
+                                            <TableCell>
+                                                {logsheet.zone}
+                                            </TableCell>
+                                            <TableCell>
+                                                {logsheet.job_completed}/
+                                                {logsheet.job_count}
+                                            </TableCell>
                                             <TableCell className="capitalize">
-                                                {logsheet.status.replace('_', ' ')}
+                                                {logsheet.batch}
+                                            </TableCell>
+                                            <TableCell className="capitalize">
+                                                {logsheet.status.replace(
+                                                    '_',
+                                                    ' ',
+                                                )}
                                             </TableCell>
                                         </TableRow>
                                     ))

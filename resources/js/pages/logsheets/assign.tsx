@@ -1,7 +1,10 @@
 import { Head, router, Link } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { Input } from '@/components/ui/input';
-import { index as logsheetRoute, edit as editLogsheet } from '@/routes/logsheets';
+import {
+    index as logsheetRoute,
+    edit as editLogsheet,
+} from '@/routes/logsheets';
 import { formatDate, formatTime } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
@@ -15,7 +18,7 @@ import {
 } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Pencil } from 'lucide-react';
+import { Pencil, Plus } from 'lucide-react';
 
 type Order = {
     id: number;
@@ -127,13 +130,9 @@ export default function AssignLogsheet({
     };
 
     const used = Number(logsheet.total_volume ?? 0);
-    const capacity = Number(
-        logsheet.vehicle?.capacity_cubic_meter ?? 0,
-    );
+    const capacity = Number(logsheet.vehicle?.capacity_cubic_meter ?? 0);
     const percent =
-        capacity > 0
-            ? Math.min(100, Math.round((used / capacity) * 100))
-            : 0;
+        capacity > 0 ? Math.min(100, Math.round((used / capacity) * 100)) : 0;
 
     return (
         <>
@@ -143,14 +142,17 @@ export default function AssignLogsheet({
                     <div className="grid">
                         <h1 className="text-2xl font-bold">{logsheet.code}</h1>
                         <p className="text-muted-foreground capitalize">
-                            {formatDate(logsheet.delivery_date)} · {logsheet.batch}{' '}
-                            · {logsheet.vehicle?.plate_number} · {logsheet.zone} ·{' '}
-                            {formatTime(logsheet.load_time)} ·{' '}
-                            {formatTime(logsheet.depart_time)} ·{' '}
+                            {formatDate(logsheet.delivery_date)} ·{' '}
+                            {logsheet.batch} · {logsheet.vehicle?.plate_number}{' '}
+                            · {logsheet.zone} · {formatTime(logsheet.load_time)}{' '}
+                            · {formatTime(logsheet.depart_time)} ·{' '}
                         </p>
                     </div>
-                    <Button variant="outline" render={<Link href={editLogsheet(logsheet.id)} />}>
-                        <Pencil className='size-4' />
+                    <Button
+                        variant="outline"
+                        render={<Link href={editLogsheet(logsheet.id)} />}
+                    >
+                        <Pencil className="size-4" />
                         Edit Logsheet
                     </Button>
                 </div>
@@ -196,24 +198,35 @@ export default function AssignLogsheet({
                                     ) : (
                                         <div className="divide-y">
                                             {filteredOrders.map((order) => {
-                                                const isSelected = selected.has(order.id);
+                                                const isSelected = selected.has(
+                                                    order.id,
+                                                );
 
                                                 return (
                                                     <label
                                                         key={order.id}
-                                                        className={`flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/50 ${isSelected ? 'bg-muted/50' : ''
-                                                            }`}
+                                                        className={`flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/50 ${
+                                                            isSelected
+                                                                ? 'bg-muted/50'
+                                                                : ''
+                                                        }`}
                                                     >
                                                         <Checkbox
                                                             className="mt-1"
                                                             checked={isSelected}
-                                                            onCheckedChange={() => toggleOrder(order.id)}
+                                                            onCheckedChange={() =>
+                                                                toggleOrder(
+                                                                    order.id,
+                                                                )
+                                                            }
                                                         />
                                                         <div className="min-w-0 flex-1 space-y-0.5">
                                                             <div className="font-mono text-xs text-muted-foreground">
                                                                 {order.vbeln}
                                                             </div>
-                                                            <div className="font-semibold">{order.name}</div>
+                                                            <div className="font-semibold">
+                                                                {order.name}
+                                                            </div>
                                                             <div className="text-xs text-muted-foreground">
                                                                 {order.addr1}
                                                             </div>
@@ -232,6 +245,7 @@ export default function AssignLogsheet({
                                             processing || selected.size === 0
                                         }
                                     >
+                                        <Plus />
                                         {processing
                                             ? 'Adding...'
                                             : `Add to Logsheet${selected.size ? ` (${selected.size})` : ''}`}
@@ -275,7 +289,10 @@ export default function AssignLogsheet({
                                 ) : (
                                     <div className="divide-y">
                                         {filteredJobs.map((job) => (
-                                            <div key={job.id} className="px-3 py-2">
+                                            <div
+                                                key={job.id}
+                                                className="px-3 py-2"
+                                            >
                                                 <div className="min-w-0 space-y-0.5">
                                                     <div className="font-mono text-xs text-muted-foreground">
                                                         {job.order?.vbeln}

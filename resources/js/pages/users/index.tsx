@@ -29,7 +29,7 @@ export default function UsersPage({ users }: { users: UserRow[] }) {
                     </div>
 
                     <Button render={<Link href={create()} />}>
-                        <Plus className='size-4' />
+                        <Plus className="size-4" />
                         Create User
                     </Button>
                 </div>

@@ -103,7 +103,7 @@ export default function OrderPage({ orders }: { orders: Order[] }) {
                         </p>
                     </div>
                     <Button render={<Link href={importRoute()} />}>
-                        <File className='size-4' />
+                        <File className="size-4" />
                         Import DO Excel
                     </Button>
                 </div>

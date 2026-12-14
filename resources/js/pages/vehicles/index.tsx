@@ -32,7 +32,7 @@ export default function VehiclesPage({ vehicles }: { vehicles: Vehicle[] }) {
                     </div>
 
                     <Button render={<Link href={create()} />}>
-                        <Plus className='size-4' />
+                        <Plus className="size-4" />
                         Create Truck
                     </Button>
                 </div>

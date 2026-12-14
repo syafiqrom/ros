@@ -124,7 +124,7 @@ class LogsheetController extends Controller
 
         $logsheet->update($validated);
 
-        return redirect()->route('logsheets.index')
+        return redirect()->route('logsheets.assign', $logsheet)
             ->with('flash', ['banner' => 'Logsheet updated successfully.']);
     }
 

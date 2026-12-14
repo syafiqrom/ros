@@ -80,8 +80,8 @@ export default function LocationsPage({
             status === 'all'
                 ? matchingLocations
                 : matchingLocations.filter(
-                    (location) => getPinStatus(location) === status,
-                ),
+                      (location) => getPinStatus(location) === status,
+                  ),
         [matchingLocations, status],
     );
 
