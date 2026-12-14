@@ -30,4 +30,11 @@ class Logsheet extends Model
     {
         return $this->hasMany(JobOrder::class);
     }
+
+    protected function casts(): array
+    {
+        return [
+            'delivery_date' => 'date',
+        ];
+    }
 }

@@ -35,13 +35,16 @@ type VehicleOption = { id: number; plate_number: string };
 
 export default function CreateLogsheet({
     vehicles,
+    default_batch,
+    default_date,
 }: {
     vehicles: VehicleOption[];
+    default_batch: string;
+    default_date: string;
 }) {
     const { data, setData, post, processing, errors } = useForm({
-        code: '',
-        delivery_date: '',
-        batch: '',
+        delivery_date: default_date,
+        batch: default_batch,
         zone: '',
         load_time: '',
         depart_time: '',
@@ -98,25 +101,6 @@ export default function CreateLogsheet({
                             </FieldDescription>
 
                             <FieldGroup>
-                                <Field data-invalid={!!errors.code}>
-                                    <FieldLabel htmlFor="code">
-                                        Logsheet code
-                                    </FieldLabel>
-                                    <Input
-                                        id="code"
-                                        placeholder="LS-0001"
-                                        value={data.code}
-                                        onChange={(e) =>
-                                            setData('code', e.target.value)
-                                        }
-                                        aria-invalid={!!errors.code}
-                                        required
-                                    />
-                                    {errors.code && (
-                                        <FieldError>{errors.code}</FieldError>
-                                    )}
-                                </Field>
-
                                 <Field data-invalid={!!errors.batch}>
                                     <FieldLabel>Batch</FieldLabel>
                                     <Select

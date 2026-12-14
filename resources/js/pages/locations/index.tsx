@@ -162,8 +162,8 @@ export default function LocationsPage({
                 <DataTable
                     columns={columns}
                     data={filteredLocations}
-                    filterColumn="name"
-                    filterPlaceholder="Search locations..."
+                    searchColumn="name"
+                    searchPlaceholder="Search locations..."
                     filters={
                         <>
                             <Tabs value={status} onValueChange={setStatus}>

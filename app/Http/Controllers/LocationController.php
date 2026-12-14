@@ -37,10 +37,10 @@ class LocationController extends Controller
         $location->fill($request->validate($this->rules()));
 
         if ($location->latitude !== null && $location->longitude !== null) {
-            $location->verified_by = $request->user()->id;
+            $location->verifiedBy()->associate($request->user());
             $location->verified_at = now();
         } else {
-            $location->verified_by = null;
+            $location->verifiedBy()->dissociate();
             $location->verified_at = null;
         }
 

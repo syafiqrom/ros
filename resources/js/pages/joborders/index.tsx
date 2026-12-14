@@ -117,8 +117,8 @@ export default function JobOrderPage({ joborders }: { joborders: JobOrder[] }) {
                 <DataTable
                     columns={columns}
                     data={filteredJobOrders}
-                    filterColumn="vbeln"
-                    filterPlaceholder="Search DO number"
+                    searchColumn="vbeln"
+                    searchPlaceholder="Search DO number"
                     filters={
                         <>
                             <Tabs value={status} onValueChange={setStatus}>

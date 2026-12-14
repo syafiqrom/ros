@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { Link } from "@inertiajs/react"
-import { ColumnDropdown } from "./column-dropdown"
+import { Plus } from "lucide-react"
 import {
     useTable,
     type ColumnDef,
@@ -15,12 +15,6 @@ import {
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import {
-    DropdownMenu,
-    DropdownMenuCheckboxItem,
-    DropdownMenuContent,
-    DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import {
     Pagination,
     PaginationContent,
@@ -50,9 +44,6 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table"
-import {
-    Columns3
-} from 'lucide-react';
 
 import { features, type DataTableFeatures } from "./data-table-features"
 
@@ -71,8 +62,8 @@ function getPageItems(current: number, total: number) {
 interface DataTableProps<TData extends RowData> {
     columns: ColumnDef<DataTableFeatures, TData>[]
     data: TData[]
-    filterColumn?: string
-    filterPlaceholder?: string
+    searchColumn?: string
+    searchPlaceholder?: string
     createHref?: React.ComponentProps<typeof Link>["href"]
     createLabel?: string
     toolbar?: React.ReactNode
@@ -114,8 +105,8 @@ function RowsPerPage({ value, onChange, options = [10, 25, 50, 100] }: RowsPerPa
 export function DataTable<TData extends RowData>({
     columns,
     data,
-    filterColumn,
-    filterPlaceholder,
+    searchColumn,
+    searchPlaceholder,
     createHref,
     createLabel,
     toolbar,
@@ -150,18 +141,18 @@ export function DataTable<TData extends RowData>({
     return (
         <div>
             <div className="flex items-center py-4 gap-2">
-                {filterColumn && (
+                {searchColumn && (
                     <Input
-                        placeholder={filterPlaceholder ? filterPlaceholder : "Search..."}
-                        value={(table.getColumn(filterColumn)?.getFilterValue() as string) ?? ""}
-                        onChange={(e) => table.getColumn(filterColumn)?.setFilterValue(e.target.value)}
+                        placeholder={searchPlaceholder ? searchPlaceholder : "Search..."}
+                        value={(table.getColumn(searchColumn)?.getFilterValue() as string) ?? ""}
+                        onChange={(e) => table.getColumn(searchColumn)?.setFilterValue(e.target.value)}
                         className="w-48"
                     />
                 )}
 
                 {filters}
 
-                <ColumnDropdown table={table} />
+                {/* <ColumnDropdown table={table} /> */}
 
                 <div className="ml-auto flex items-center gap-2">
                     {toolbar}
@@ -170,6 +161,7 @@ export function DataTable<TData extends RowData>({
                             className="ml-auto"
                             render={<Link href={createHref} />}
                         >
+                            <Plus className="size-4" />
                             {createLabel}
                         </Button>
                     )}

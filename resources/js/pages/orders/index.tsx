@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { columns, type Order } from './columns';
 import { DataTable } from '@/components/ui/data-table';
 import {
@@ -8,7 +8,6 @@ import {
 } from '@/routes/orders';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DatePicker } from '@/components/date-picker';
-import { Button } from '@/components/ui/button';
 import {
     Card,
     CardHeader,
@@ -16,8 +15,9 @@ import {
     CardContent,
 } from '@/components/ui/card';
 import { isSameDay, parseISO } from 'date-fns';
-import { Box, CircleDashed, ClipboardList, Layers } from 'lucide-react';
+import { File, Box, CircleDashed, ClipboardList, Layers } from 'lucide-react';
 import { CardAction } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
 import {
     Select,
     SelectContent,
@@ -94,12 +94,18 @@ export default function OrderPage({ orders }: { orders: Order[] }) {
         <>
             <Head title="Order" />
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-                <div>
-                    <h1 className="text-2xl font-bold">Orders</h1>
-                    <p className="text-muted-foreground">
-                        Delivery orders imported from Excel. Add unassigned
-                        orders to a logsheet to create jobs.
-                    </p>
+                <div className="flex items-start justify-between gap-4">
+                    <div className="grid gap-2">
+                        <h1 className="text-2xl font-bold">Orders</h1>
+                        <p className="text-muted-foreground">
+                            Delivery orders imported from Excel. Add unassigned
+                            orders to a logsheet to create jobs.
+                        </p>
+                    </div>
+                    <Button render={<Link href={importRoute()} />}>
+                        <File className="size-4" />
+                        Import DO Excel
+                    </Button>
                 </div>
 
                 {/* Cards */}
@@ -125,8 +131,8 @@ export default function OrderPage({ orders }: { orders: Order[] }) {
                 <DataTable
                     columns={columns}
                     data={filteredOrders}
-                    filterColumn="vbeln"
-                    filterPlaceholder="Search Daikin DO..."
+                    searchColumn="vbeln"
+                    searchPlaceholder="Search DO Number..."
                     filters={
                         <>
                             <Tabs value={status} onValueChange={setStatus}>
@@ -165,11 +171,6 @@ export default function OrderPage({ orders }: { orders: Order[] }) {
                                 </SelectContent>
                             </Select>
                         </>
-                    }
-                    toolbar={
-                        <Button onClick={() => router.visit(importRoute().url)}>
-                            Import Orders
-                        </Button>
                     }
                 />
             </div>

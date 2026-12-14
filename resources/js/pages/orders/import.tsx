@@ -280,7 +280,7 @@ export default function ImportOrderPage({
                     </div>
                 </div>
 
-                <div className="w-full max-w-3xl rounded-2xl border">
+                <div className="w-full rounded-2xl border">
                     <div className="flex flex-col gap-5 p-6">
                         <Stepper step={step} />
 

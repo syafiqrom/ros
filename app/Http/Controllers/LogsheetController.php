@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\Vehicle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -52,21 +53,82 @@ class LogsheetController extends Controller
 
     public function create(): Response
     {
+        $now = now();
+        $date = today();
+
+        // Before 12pm: today afternoon. After 12pm: tomorrow morning.
+        if ($now->hour < 12) {
+            $batch = 'afternoon';
+        } else {
+            $batch = 'morning';
+            $date = $date->addDay();
+        }
+
         return Inertia::render('logsheets/create', [
             'vehicles' => Vehicle::orderBy('plate_number')->get(['id', 'plate_number']),
+            'default_batch' => $batch,
+            'default_date' => $date->toDateString(), // "2026-12-12"
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate($this->rules());
-        Logsheet::create($validated);
+        DB::transaction(function () use ($validated) {
+            Logsheet::create($validated + ['code' => $this->nextCode()]);
+        });
 
         return redirect()->route('logsheets.index')
             ->with('flash', ['banner' => 'Logsheet created successfully.']);
     }
 
-    public function show(Logsheet $logsheet)
+    private function nextCode(): string
+    {
+        $prefix = 'DT';
+        $start = 10500;
+
+        // Longest code first, so DT100000 sorts above DT99999
+        $last = Logsheet::where('code', 'like', $prefix.'%')
+            ->lockForUpdate()
+            ->orderByRaw('LENGTH(code) DESC')
+            ->orderBy('code', 'DESC')
+            ->value('code');
+
+        $number = $last ? ((int) substr($last, strlen($prefix))) + 1 : $start;
+
+        return $prefix.$number;
+    }
+
+    public function edit(Logsheet $logsheet): Response
+    {
+        return Inertia::render('logsheets/edit', [
+            'logsheet' => [
+                'id' => $logsheet->id,
+                'code' => $logsheet->code,
+                'delivery_date' => $logsheet->delivery_date->format('Y-m-d'),
+                'batch' => $logsheet->batch,
+                'zone' => $logsheet->zone,
+                'load_time' => $logsheet->load_time ? substr($logsheet->load_time, 0, 5) : '',
+                'depart_time' => $logsheet->depart_time ? substr($logsheet->depart_time, 0, 5) : '',
+                'status' => $logsheet->status,
+                'notes' => $logsheet->notes ?? '',
+                'vehicle_id' => (string) $logsheet->vehicle_id,
+            ],
+            'vehicles' => Vehicle::orderBy('plate_number')->get(['id', 'plate_number']),
+        ]);
+    }
+
+    public function update(Request $request, Logsheet $logsheet): RedirectResponse
+    {
+        $validated = $request->validate($this->rules($logsheet));
+
+        $logsheet->update($validated);
+
+        return redirect()->route('logsheets.assign', $logsheet)
+            ->with('flash', ['banner' => 'Logsheet updated successfully.']);
+    }
+
+    public function show(Logsheet $logsheet): Response
     {
         $logsheet->load(['vehicle', 'joborders.order']);
         $counts = $logsheet->joborders->countBy('status');
@@ -82,7 +144,8 @@ class LogsheetController extends Controller
 
     public function assign(Logsheet $logsheet)
     {
-        $logsheet->load('vehicle');
+        $logsheet->load('vehicle')
+            ->loadSum('jobOrders as total_volume', 'volume');
 
         $jobs_in_logsheet = JobOrder::with('order')
             ->where('logsheet_id', $logsheet->id)
@@ -102,15 +165,14 @@ class LogsheetController extends Controller
     private function rules(?Logsheet $logsheet = null): array
     {
         return [
-            'code' => 'required|string|max:255',
             'delivery_date' => 'required|date',
             'batch' => ['required', Rule::in(['morning', 'afternoon'])],
             'zone' => 'required|string|max:255',
-            'load_time' => 'required|date_format:H:i',
-            'depart_time' => 'required|date_format:H:i|after:load_time',
+            'load_time' => 'nullable|date_format:H:i',
+            'depart_time' => 'nullable|date_format:H:i|after:load_time',
             'status' => ['required', Rule::in(['draft', 'ready', 'ongoing', 'completed'])],
             'notes' => 'nullable|string|max:255',
-            'vehicle_id' => 'nullable|exists:vehicles,id',
+            'vehicle_id' => 'required|exists:vehicles,id',
         ];
     }
 
