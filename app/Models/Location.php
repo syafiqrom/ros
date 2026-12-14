@@ -38,19 +38,44 @@ class Location extends Model
         ];
     }
 
-    public function verifier(): BelongsTo
+    /** @return HasMany<LocationAlias, $this> */
+    public function aliases(): HasMany
     {
-        return $this->belongsTo(User::class, 'verified_by');
+        return $this->hasMany(LocationAlias::class);
     }
 
+    /** @return BelongsTo<User, $this> */
     public function contactUpdater(): BelongsTo
     {
         return $this->belongsTo(User::class, 'contact_updated_by');
     }
 
-    public function aliases(): HasMany
+    /** @return HasMany<Order, $this> */
+    public function orders(): HasMany
     {
-        return $this->hasMany(LocationAlias::class);
+        return $this->hasMany(Order::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function verifiedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'verified_by');
+    }
+
+    /**
+     * Location without a pin. Must match getPinStatus() in locations/columns.
+     *
+     * @param  Builder<Location>  $query
+     */
+    public function scopeNeedsReview(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->whereNull('latitude')->orWhereNull('longitude'));
+    }
+
+    /** @param  Builder<Location>  $query */
+    public function scopeFromImport(Builder $query, string $importID): void
+    {
+        $query->where('import_id', $importID);
     }
 
     /**
@@ -93,23 +118,7 @@ class Location extends Model
                 return $location;
             });
         } catch (UniqueConstraintViolationException) {
-            return self::whereRelation('aliases', 'address_hash', $hash)->first();
+            return self::whereRelation('aliases', 'address_hash', $hash)->firstOrFail();
         }
-    }
-
-    // location without a pin. must match getPinStatus() in locations/columns
-    public function scopeNeedsReview(Builder $query): void
-    {
-        $query->where(fn (Builder $q) => $q->whereNull('latitude')->orWhereNull('longitude'));
-    }
-
-    public function scopeFromImport(Builder $query, string $importID): void
-    {
-        $query->where('import_id', $importID);
-    }
-
-    public function orders(): HasMany
-    {
-        return $this->hasMany(Order::class);
     }
 }

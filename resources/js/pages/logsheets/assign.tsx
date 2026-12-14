@@ -1,10 +1,11 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, Link } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import { Input } from '@/components/ui/input';
-import { index as logsheetRoute } from '@/routes/logsheets';
+import { index as logsheetRoute, edit as editLogsheet } from '@/routes/logsheets';
 import { formatDate, formatTime } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { Field } from '@/components/ui/field';
+import { Progress } from '@/components/ui/progress';
 import {
     Card,
     CardTitle,
@@ -14,7 +15,7 @@ import {
 } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Separator } from '@/components/ui/separator';
+import { Pencil } from 'lucide-react';
 
 type Order = {
     id: number;
@@ -32,9 +33,14 @@ type Logsheet = {
     zone: string;
     batch: string | null;
     delivery_date: string | null;
-    vehicle?: { id: number; plate_number: string } | null;
+    vehicle?: {
+        id: number;
+        plate_number: string;
+        capacity_cubic_meter: number | string | null;
+    } | null;
     load_time: string | null;
     depart_time: string | null;
+    total_volume?: number | string | null;
 };
 
 export type JobOrder = {
@@ -120,18 +126,33 @@ export default function AssignLogsheet({
         );
     };
 
+    const used = Number(logsheet.total_volume ?? 0);
+    const capacity = Number(
+        logsheet.vehicle?.capacity_cubic_meter ?? 0,
+    );
+    const percent =
+        capacity > 0
+            ? Math.min(100, Math.round((used / capacity) * 100))
+            : 0;
+
     return (
         <>
             <Head title={`Logsheet ${logsheet.code}`} />
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-                <div>
-                    <h1 className="text-2xl font-bold">{logsheet.code}</h1>
-                    <p className="text-muted-foreground capitalize">
-                        {formatDate(logsheet.delivery_date)} · {logsheet.batch}{' '}
-                        · {logsheet.vehicle?.plate_number} · {logsheet.zone} ·{' '}
-                        {formatTime(logsheet.load_time)} ·{' '}
-                        {formatTime(logsheet.depart_time)} ·{' '}
-                    </p>
+                <div className="flex items-start justify-between gap-4">
+                    <div className="grid">
+                        <h1 className="text-2xl font-bold">{logsheet.code}</h1>
+                        <p className="text-muted-foreground capitalize">
+                            {formatDate(logsheet.delivery_date)} · {logsheet.batch}{' '}
+                            · {logsheet.vehicle?.plate_number} · {logsheet.zone} ·{' '}
+                            {formatTime(logsheet.load_time)} ·{' '}
+                            {formatTime(logsheet.depart_time)} ·{' '}
+                        </p>
+                    </div>
+                    <Button variant="outline" render={<Link href={editLogsheet(logsheet.id)} />}>
+                        <Pencil className='size-4' />
+                        Edit Logsheet
+                    </Button>
                 </div>
 
                 <div className="grid flex-1 grid-cols-1 gap-4 md:grid-cols-2">
@@ -173,37 +194,34 @@ export default function AssignLogsheet({
                                             No orders found
                                         </p>
                                     ) : (
-                                        filteredOrders.map((order, index) => (
-                                            <div key={order.id}>
-                                                <label className="flex cursor-pointer items-start gap-3 p-3 hover:bg-muted/50">
-                                                    <Checkbox
-                                                        className="mt-1"
-                                                        checked={selected.has(
-                                                            order.id,
-                                                        )}
-                                                        onCheckedChange={() =>
-                                                            toggleOrder(
-                                                                order.id,
-                                                            )
-                                                        }
-                                                    />
-                                                    <div className="min-w-0 flex-1 space-y-1">
-                                                        <div className="font-mono text-xs text-muted-foreground">
-                                                            {order.vbeln}
+                                        <div className="divide-y">
+                                            {filteredOrders.map((order) => {
+                                                const isSelected = selected.has(order.id);
+
+                                                return (
+                                                    <label
+                                                        key={order.id}
+                                                        className={`flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/50 ${isSelected ? 'bg-muted/50' : ''
+                                                            }`}
+                                                    >
+                                                        <Checkbox
+                                                            className="mt-1"
+                                                            checked={isSelected}
+                                                            onCheckedChange={() => toggleOrder(order.id)}
+                                                        />
+                                                        <div className="min-w-0 flex-1 space-y-0.5">
+                                                            <div className="font-mono text-xs text-muted-foreground">
+                                                                {order.vbeln}
+                                                            </div>
+                                                            <div className="font-semibold">{order.name}</div>
+                                                            <div className="text-xs text-muted-foreground">
+                                                                {order.addr1}
+                                                            </div>
                                                         </div>
-                                                        <div className="font-semibold">
-                                                            {order.name}
-                                                        </div>
-                                                        <div className="text-xs text-muted-foreground">
-                                                            {order.addr1}
-                                                        </div>
-                                                    </div>
-                                                </label>
-                                                {index <
-                                                    filteredOrders.length -
-                                                        1 && <Separator />}
-                                            </div>
-                                        ))
+                                                    </label>
+                                                );
+                                            })}
+                                        </div>
                                     )}
                                 </ScrollArea>
 
@@ -243,16 +261,22 @@ export default function AssignLogsheet({
                             </CardDescription>
                         </CardHeader>
                         <CardContent className="space-y-3">
+                            <div className="flex w-full min-w-32 flex-col gap-1">
+                                <span className="text-sm">
+                                    {used.toFixed(1)} / {capacity || '–'} m³
+                                </span>
+                                <Progress value={percent} className="w-full" />
+                            </div>
                             <ScrollArea className="h-[430px]">
                                 {filteredJobs.length === 0 ? (
                                     <p className="p-6 text-center text-sm text-muted-foreground">
                                         No jobs found
                                     </p>
                                 ) : (
-                                    filteredJobs.map((job, index) => (
-                                        <div key={job.id}>
-                                            <div className="p-3">
-                                                <div className="min-w-0 space-y-1">
+                                    <div className="divide-y">
+                                        {filteredJobs.map((job) => (
+                                            <div key={job.id} className="px-3 py-2">
+                                                <div className="min-w-0 space-y-0.5">
                                                     <div className="font-mono text-xs text-muted-foreground">
                                                         {job.order?.vbeln}
                                                     </div>
@@ -264,12 +288,8 @@ export default function AssignLogsheet({
                                                     </div>
                                                 </div>
                                             </div>
-                                            {index <
-                                                filteredJobs.length - 1 && (
-                                                <Separator />
-                                            )}
-                                        </div>
-                                    ))
+                                        ))}
+                                    </div>
                                 )}
                             </ScrollArea>
 

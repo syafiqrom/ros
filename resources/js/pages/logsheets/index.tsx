@@ -1,10 +1,12 @@
 import * as React from 'react';
-import { Head } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import { columns, type Logsheet } from './columns';
 import { DataTable } from '@/components/ui/data-table';
-import { index as logsheetRoute } from '@/routes/logsheets';
+import { index as logsheetRoute, create } from '@/routes/logsheets';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DatePicker } from '@/components/date-picker';
+import { Button } from '@/components/ui/button';
+
 import {
     Card,
     CardHeader,
@@ -12,7 +14,7 @@ import {
     CardContent,
 } from '@/components/ui/card';
 import { isSameDay, parseISO } from 'date-fns';
-import { Box, CircleDashed, ClipboardList, Layers } from 'lucide-react';
+import { Plus, Box, CircleDashed, ClipboardList, Layers } from 'lucide-react';
 import { CardAction } from '@/components/ui/card';
 import {
     Select,
@@ -26,8 +28,6 @@ import {
 LogsheetPage.layout = {
     breadcrumbs: [{ title: 'Logsheet', href: logsheetRoute() }],
 };
-
-// TODO replace to truck
 
 type Option = { label: string; value: string | null };
 
@@ -157,12 +157,18 @@ export default function LogsheetPage({
         <>
             <Head title="Logsheet" />
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
-                <div>
-                    <h1 className="text-2xl font-bold">Logsheets</h1>
-                    <p className="text-muted-foreground">
-                        Plan each truck's run. One logsheet = one truck, one
-                        zone, one batch.
-                    </p>
+                <div className="flex items-start justify-between gap-4">
+                    <div className="grid">
+                        <h1 className="text-2xl font-bold">Logsheets</h1>
+                        <p className="text-muted-foreground">
+                            Plan each truck's run. One logsheet = one truck, one zone, one batch.
+                        </p>
+                    </div>
+
+                    <Button render={<Link href={create()} />}>
+                        <Plus className='size-4' />
+                        Create logsheet
+                    </Button>
                 </div>
 
                 {/* Cards */}
@@ -188,8 +194,8 @@ export default function LogsheetPage({
                 <DataTable
                     columns={columns}
                     data={filteredLogsheets}
-                    filterColumn="code"
-                    filterPlaceholder="Search Logsheet"
+                    searchColumn="logsheet"
+                    searchPlaceholder="Search"
                     filters={
                         <>
                             <Tabs value={status} onValueChange={setStatus}>
@@ -208,7 +214,7 @@ export default function LogsheetPage({
                                 </TabsList>
                             </Tabs>
 
-                            <Tabs value={batch} onValueChange={setBatch}>
+                            {/* <Tabs value={batch} onValueChange={setBatch}>
                                 <TabsList>
                                     <TabsTrigger value="all">All</TabsTrigger>
                                     <TabsTrigger value="morning">
@@ -218,7 +224,7 @@ export default function LogsheetPage({
                                         Afternoon
                                     </TabsTrigger>
                                 </TabsList>
-                            </Tabs>
+                            </Tabs> */}
 
                             <DatePicker value={date} onChange={setDate} />
 

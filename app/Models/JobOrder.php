@@ -39,6 +39,7 @@ class JobOrder extends Model
         return $this->belongsTo(FailedReason::class);
     }
 
+    /** @return HasMany<JobOrderAttachment, $this> */
     public function attachments(): HasMany
     {
         return $this->hasMany(JobOrderAttachment::class);

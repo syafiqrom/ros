@@ -50,7 +50,7 @@ export const columns = columnHelper.columns([
         enableHiding: false,
     }),
     columnHelper.accessor('vbeln', {
-        header: 'Daikin DO',
+        header: 'DO Number',
     }),
     // columnHelper.accessor('pdate', { header: 'P Date' }),
     columnHelper.accessor('name', {
@@ -109,7 +109,8 @@ export const columns = columnHelper.columns([
         header: 'Log Sheet',
         cell: ({ row }) => {
             const order = row.original;
-            return (
+
+            return order.status === 'assigned' ? (
                 <Button
                     variant="ghost"
                     onClick={() => {
@@ -117,8 +118,11 @@ export const columns = columnHelper.columns([
                         console.log('Logsheet order:', order);
                     }}
                 >
+                    {/* TODO: Add logsheet number */}
                     DT0013470
                 </Button>
+            ) : (
+                <span className="text-muted-foreground">-</span>
             );
         },
     }),

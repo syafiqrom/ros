@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BatchSettingController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DriverAppSettingController;
 use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\JobOrderAttachmentController;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\Route;
 Route::inertia('/', 'welcome')->name('home');
 
 Route::middleware(['auth'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::resource('users', UserController::class)->middleware('can:manage-users');
     Route::resource('vehicles', VehicleController::class);
 
@@ -37,6 +38,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('logsheets/create', [LogsheetController::class, 'create'])->name('logsheets.create');
     Route::get('logsheets/example', [LogsheetController::class, 'example'])->name('logsheets.example');
     Route::post('logsheets', [LogsheetController::class, 'store'])->name('logsheets.store');
+    Route::get('logsheets/{logsheet}/edit', [LogsheetController::class, 'edit'])->name('logsheets.edit');
+    Route::put('logsheets/{logsheet}', [LogsheetController::class, 'update'])->name('logsheets.update');
     Route::get('logsheets/{logsheet}', [LogsheetController::class, 'show'])->name('logsheets.show');
     Route::get('logsheets/{logsheet}/assign', [LogsheetController::class, 'assign'])->name('logsheets.assign');
     Route::post('logsheets/{logsheet}/joborders', [JobOrderController::class, 'store'])->name('logsheets.joborders.store');

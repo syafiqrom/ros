@@ -80,8 +80,8 @@ export default function LocationsPage({
             status === 'all'
                 ? matchingLocations
                 : matchingLocations.filter(
-                      (location) => getPinStatus(location) === status,
-                  ),
+                    (location) => getPinStatus(location) === status,
+                ),
         [matchingLocations, status],
     );
 
@@ -162,8 +162,8 @@ export default function LocationsPage({
                 <DataTable
                     columns={columns}
                     data={filteredLocations}
-                    filterColumn="name"
-                    filterPlaceholder="Search locations..."
+                    searchColumn="name"
+                    searchPlaceholder="Search locations..."
                     filters={
                         <>
                             <Tabs value={status} onValueChange={setStatus}>

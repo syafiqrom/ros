@@ -51,7 +51,7 @@ const newHelper = createColumnHelper<DataTableFeatures, NewRow>();
 export const newColumns = newHelper.columns([
     newHelper.accessor('row', { header: 'Row' }),
     newHelper.accessor('vbeln', {
-        header: 'vbeln',
+        header: 'DO Number',
         cell: ({ getValue }) => mono(getValue()),
     }),
     newHelper.accessor('name', {
@@ -84,7 +84,7 @@ const skippedHelper = createColumnHelper<DataTableFeatures, SkippedRow>();
 export const skippedColumns = skippedHelper.columns([
     skippedHelper.accessor('row', { header: 'Row' }),
     skippedHelper.accessor('vbeln', {
-        header: 'vbeln',
+        header: 'DO Number',
         cell: ({ getValue }) => mono(getValue()),
     }),
     skippedHelper.accessor('name', {

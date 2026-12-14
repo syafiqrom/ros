@@ -4,7 +4,7 @@ const parse = (value: string | null | undefined) => {
     return isNaN(date.getTime()) ? null : date;
 };
 
-// dd/mm/yyyy format
+// 10 Dec 2026
 export function formatDate(value: string | null | undefined): string {
     const date = parse(value);
     if (!date) return '-';
@@ -16,7 +16,7 @@ export function formatDate(value: string | null | undefined): string {
     });
 }
 
-// dd/mm/yyyy - hh:mm AM/PM format
+// 10 Dec 2026, 09:30 pm
 export function formatDateTime(value: string | null | undefined): string {
     const date = parse(value);
     if (!date) return '-';
@@ -31,7 +31,7 @@ export function formatDateTime(value: string | null | undefined): string {
     });
 }
 
-// HH:mm (24-hour) format
+// 14:30 or 09:05
 export function formatTime(value: string | null | undefined): string {
     if (!value) return '-';
 
@@ -53,6 +53,7 @@ export function formatTime(value: string | null | undefined): string {
     });
 }
 
+// 45s, 1m 30s, or 2h 5m
 export function formatDuration(seconds: number | null | undefined): string {
     if (seconds == null) return '-';
 

@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('logsheets', function (Blueprint $table) {
             $table->id();
-            $table->string('code');
+            $table->unique('code');
             $table->date('delivery_date');
             $table->string('batch');
             $table->string('zone');

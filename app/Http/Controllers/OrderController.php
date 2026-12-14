@@ -87,7 +87,7 @@ class OrderController extends Controller
         return redirect()->route('orders.import', ['token' => $token]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request): RedirectResponse
     {
         $data = $request->validate(['token' => ['required', 'uuid']]);
 
@@ -121,7 +121,7 @@ class OrderController extends Controller
         return response()->json($meta + ['processed' => $processed]);
     }
 
-    public function template()
+    public function template(): StreamedResponse
     {
         return response()->streamDownload(function () {
             $out = fopen('php://output', 'w');
