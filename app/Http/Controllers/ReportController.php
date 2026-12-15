@@ -237,7 +237,7 @@ class ReportController extends Controller
         ];
     }
 
-    // Loghseet History
+    // Logsheet History
     public function logsheetHistory(Request $request): Response
     {
         $logsheets = Logsheet::query()

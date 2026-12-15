@@ -5,26 +5,49 @@ import { filterQuery, ReportFilters } from '@/components/report-filters';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
-import { deliveryPerformance, failedDeliveries } from '@/routes/reports';
+import {
+    deliveryPerformance,
+    failedDeliveries,
+    logsheetHistory,
+} from '@/routes/reports';
 import type { ReportFilterOptions } from '@/types';
 
-const reportTabs: { value: string; label: string; url: string | null }[] = [
+const reportTabs: {
+    value: string;
+    label: string;
+    url: string | null;
+    usesFilters: boolean;
+}[] = [
     {
         value: 'delivery-performance',
         label: 'Delivery performance',
         url: deliveryPerformance().url,
+        usesFilters: true,
     },
     {
         value: 'failed-deliveries',
         label: 'Failed deliveries',
         url: failedDeliveries().url,
+        usesFilters: true,
     },
-    { value: 'truck-utilisation', label: 'Truck utilisation', url: null },
-    { value: 'logsheet-history', label: 'Logsheet history', url: null },
+    {
+        value: 'truck-utilisation',
+        label: 'Truck utilisation',
+        url: null,
+        usesFilters: true,
+    },
+    {
+        value: 'logsheet-history',
+        label: 'Logsheet history',
+        url: logsheetHistory().url,
+        usesFilters: false,
+    },
 ];
 
 export default function ReportsLayout({ children }: PropsWithChildren) {
-    const { props } = usePage<ReportFilterOptions>();
+    // Partial: some report pages (e.g. logsheet history) don't send the shared filter props.
+    const { props } = usePage<Partial<ReportFilterOptions>>();
+    const { filters, vehicles, zones, maxDays } = props;
     const { currentUrl } = useCurrentUrl();
 
     const activeTab =
@@ -33,9 +56,14 @@ export default function ReportsLayout({ children }: PropsWithChildren) {
     function openTab(value: string) {
         const tab = reportTabs.find((t) => t.value === value);
 
-        if (tab?.url) {
-            router.get(tab.url, filterQuery(props.filters));
+        if (!tab?.url) {
+            return;
         }
+
+        // Only carry the date/truck/zone filters to tabs that use them.
+        const query = tab.usesFilters && filters ? filterQuery(filters) : {};
+
+        router.get(tab.url, query);
     }
 
     return (
@@ -73,13 +101,16 @@ export default function ReportsLayout({ children }: PropsWithChildren) {
                     </TabsList>
                 </Tabs>
 
-                <ReportFilters
-                    url={currentUrl}
-                    filters={props.filters}
-                    vehicles={props.vehicles}
-                    zones={props.zones}
-                    maxDays={props.maxDays}
-                />
+                {/* Only shown on pages that send the shared filter props */}
+                {filters && vehicles && zones && maxDays !== undefined && (
+                    <ReportFilters
+                        url={currentUrl}
+                        filters={filters}
+                        vehicles={vehicles}
+                        zones={zones}
+                        maxDays={maxDays}
+                    />
+                )}
             </div>
 
             {children}
