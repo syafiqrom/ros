@@ -4,6 +4,7 @@ import { createColumnHelper } from '@tanstack/react-table';
 import { ArrowUpDown, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
 import { Link } from '@inertiajs/react';
 
 import { type DataTableFeatures } from '@/components/ui/data-table-features';
@@ -65,7 +66,17 @@ export const columns = columnHelper.columns([
     columnHelper.accessor('brand', { header: 'Brand' }),
     columnHelper.accessor('model', { header: 'Model' }),
     columnHelper.accessor('capacity_metric_ton', { header: 'Capacity' }),
-    columnHelper.accessor('status', { header: 'Status' }),
+    columnHelper.accessor('status', {
+        header: 'Status',
+        cell: ({ getValue }) => {
+            const value = getValue();
+            return value ? (
+                <Badge variant="secondary" className="capitalize">
+                    {value}
+                </Badge>
+            ) : null;
+        },
+    }),
     columnHelper.display({
         id: 'actions',
         header: 'Actions',

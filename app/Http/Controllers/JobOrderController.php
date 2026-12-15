@@ -43,15 +43,17 @@ class JobOrderController extends Controller
 
     public function store(Request $request, Logsheet $logsheet)
     {
+        abort_unless($request->user()->can('manage-deliveries'), 403);
+
         $data = $request->validate([
             'order_ids' => ['required', 'array', 'min:1'],
             'order_ids.*' => ['integer', 'distinct', 'exists:orders,id'],
         ]);
 
-        DB::transaction(function () use ($data, $logsheet) {
+        $added = DB::transaction(function () use ($data, $logsheet) {
             $orders = Order::whereIn('id', $data['order_ids'])
-                ->where('tzone', $logsheet->zone) // keep orders inside the logsheet's zone
-                ->whereDoesntHave('jobOrder')
+                ->where('tzone', $logsheet->zone)
+                ->where('status', 'unassigned') // use your real initial status
                 ->lockForUpdate()
                 ->get();
 
@@ -63,11 +65,19 @@ class JobOrderController extends Controller
                     'volume' => $order->volum,
                     'status' => 'pending',
                 ]);
-
                 $order->update(['status' => 'assigned']);
             }
+
+            return $orders->count();
         });
 
-        return back()->with('success', 'Orders added to logsheet.');
+        $skipped = count($data['order_ids']) - $added;
+
+        return back()->with(
+            $added > 0 ? 'success' : 'error',
+            $added > 0
+                ? "{$added} order(s) added.".($skipped ? " {$skipped} skipped (wrong zone or already assigned)." : '')
+                : 'No orders were added (wrong zone or already assigned).',
+        );
     }
 }

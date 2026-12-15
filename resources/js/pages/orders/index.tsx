@@ -69,7 +69,6 @@ export default function OrderPage({
     today_total_volume,
     today_unassigned_volume,
     last_imported_time,
-    today_last_imported_time,
     last_imported_order_count,
     counts,
 }: OrderPageProps) {
@@ -165,15 +164,24 @@ export default function OrderPage({
                                 <TabsList>
                                     <TabsTrigger value="new" className="gap-2">
                                         New
-                                        <Badge variant="secondary">{counts.new}</Badge>
+                                        <Badge variant="secondary">
+                                            {counts.new}
+                                        </Badge>
                                     </TabsTrigger>
-                                    <TabsTrigger value="assigned" className="gap-2">
+                                    <TabsTrigger
+                                        value="assigned"
+                                        className="gap-2"
+                                    >
                                         Assigned
-                                        <Badge variant="secondary">{counts.assigned}</Badge>
+                                        <Badge variant="secondary">
+                                            {counts.assigned}
+                                        </Badge>
                                     </TabsTrigger>
                                     <TabsTrigger value="all" className="gap-2">
                                         All
-                                        <Badge variant="secondary">{counts.all}</Badge>
+                                        <Badge variant="secondary">
+                                            {counts.all}
+                                        </Badge>
                                     </TabsTrigger>
                                 </TabsList>
                             </Tabs>

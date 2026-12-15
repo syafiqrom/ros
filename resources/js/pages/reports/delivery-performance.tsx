@@ -251,13 +251,13 @@ export default function DeliveryPerformance({
                                                 <ChartTooltipContent
                                                     labelFormatter={(value) =>
                                                         typeof value ===
-                                                            'string'
+                                                        'string'
                                                             ? format(
-                                                                parseISO(
-                                                                    value,
-                                                                ),
-                                                                'EEE, d MMM',
-                                                            )
+                                                                  parseISO(
+                                                                      value,
+                                                                  ),
+                                                                  'EEE, d MMM',
+                                                              )
                                                             : ''
                                                     }
                                                 />
