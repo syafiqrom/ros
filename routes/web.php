@@ -80,6 +80,8 @@ Route::middleware(['auth'])->group(function () {
         ->group(function () {
             Route::redirect('/', '/reports/delivery-performance')->name('index');
             Route::get('delivery-performance', [ReportController::class, 'deliveryPerformance'])->name('delivery-performance');
+            Route::get('failed-deliveries', [ReportController::class, 'failedDeliveries'])
+                ->name('failed-deliveries');
         });
 });
 

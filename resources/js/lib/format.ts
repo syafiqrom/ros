@@ -65,3 +65,10 @@ export function formatDuration(seconds: number | null | undefined): string {
     if (m > 0) return `${m}m ${s}s`;
     return `${s}s`;
 }
+
+// 94.6%, or "-" when theres nothing to divide by
+export function formatPercent(value: number | null | undefined): string {
+    if (value == null) return '-';
+
+    return `${value.toFixed(1)}%`;
+}

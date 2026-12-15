@@ -21,3 +21,21 @@ export type DeliveryPerformanceProps = ReportFilterOptions & {
     perDay: DayRow[];
     perTruck: TruckRow[];
 };
+
+export type ReasonRow = { label: string; count: number };
+
+export type FailedJobRow = {
+    id: number;
+    vbeln: string;
+    customer: string | null;
+    date: string;
+    reason: string;
+    truck: string;
+};
+
+export type FailedDeliveriesProps = ReportFilterOptions & {
+    totals: { failed: number; completed: number };
+    byReason: ReasonRow[];
+    repeatCustomers: number;
+    failedJobs: FailedJobRow[];
+};

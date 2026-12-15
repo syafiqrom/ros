@@ -82,6 +82,84 @@ class ReportController extends Controller
         ]);
     }
 
+    public function failedDeliveries(Request $request): Response
+    {
+        $filters = $this->filters($request);
+
+        // delivered + failed, for failure rate
+        $completed = $this->filteredJobs($filters)
+            ->whereIn('job_orders.status', ['delivered', 'failed'])
+            ->count();
+
+        $failed = $this->filteredJobs($filters)
+            ->where('job_orders.status', 'failed');
+
+        // failures by reason, biggest first
+        $byReason = (clone $failed)
+            ->leftJoin('failed_reasons', 'failed_reasons.id', '=', 'job_orders.failed_reason_id')
+            ->selectRaw("CASE WHEN failed_reasons.is_other = 1 THEN 'Others' "
+                ."ELSE COALESCE(failed_reasons.label, 'No reason') END AS label, COUNT(*) AS total")
+            ->groupBy('failed_reasons.id', 'failed_reasons.label', 'failed_reasons.is_other')
+            ->orderByDesc('total')
+            ->get()
+            ->map(fn ($row) => [
+                'label' => $row->label,
+                'count' => (int) $row->total,
+            ]);
+
+        // customer with 2 or more failed DOs in this period
+        $repeatCustomers = DB::query()
+            ->fromSub(
+                (clone $failed)
+                    ->join('orders', 'orders.id', '=', 'job_orders.order_id')
+                    ->select('orders.name')
+                    ->groupBy('orders.name')
+                    ->havingRaw('COUNT(*) >= 2'),
+                'repeat_customers',
+            )
+            ->count();
+
+        // failed DOs list: failed only and max 31 days, so small enough to send in full
+        $failedJobs = (clone $failed)
+            ->join('orders', 'orders.id', '=', 'job_orders.order_id')
+            ->join('vehicles', 'vehicles.id', '=', 'logsheets.vehicle_id')
+            ->leftJoin('failed_reasons', 'failed_reasons.id', '=', 'job_orders.failed_reason_id')
+            ->select([
+                'job_orders.id',
+                'job_orders.vbeln',
+                'orders.name AS customer',
+                'logsheets.delivery_date',
+                'failed_reasons.label AS reason',
+                'failed_reasons.is_other',
+                'job_orders.other_reason',
+                'vehicles.plate_number',
+            ])
+            ->orderByDesc('logsheets.delivery_date')
+            ->orderByDesc('job_orders.id')
+            ->get()
+            ->map(fn ($row) => [
+                'id' => $row->id,
+                'vbeln' => $row->vbeln,
+                'customer' => $row->customer,
+                'date' => $row->delivery_date,
+                'reason' => $row->is_other
+                    ? 'Others: '.($row->other_reason ?: '—')
+                    : ($row->reason ?? 'No reason'),
+                'truck' => $row->plate_number,
+            ]);
+
+        return Inertia::render('reports/failed-deliveries', [
+            ...$this->filterProps($filters),
+            'totals' => [
+                'failed' => $byReason->sum('count'),
+                'completed' => $completed,
+            ],
+            'byReason' => $byReason,
+            'repeatCustomers' => $repeatCustomers,
+            'failedJobs' => $failedJobs,
+        ]);
+    }
+
     /**
      * Read the shared report filters from the URL.
      *

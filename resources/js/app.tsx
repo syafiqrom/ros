@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import SystemSettingsLayout from '@/layouts/system-settings/layout';
+import ReportsLayout from '@/layouts/reports/layout';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -21,6 +22,8 @@ void createInertiaApp({
                 return [AppLayout, SettingsLayout];
             case name.startsWith('system/'):
                 return [AppLayout, SystemSettingsLayout];
+            case name.startsWith('reports/'):
+                return [AppLayout, ReportsLayout];
             default:
                 return AppLayout;
         }

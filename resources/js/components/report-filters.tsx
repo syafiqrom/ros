@@ -27,6 +27,20 @@ import {
 } from '@/components/ui/select';
 import type { ReportFilterOptions, ReportFilterValues } from '@/types';
 
+export function filterQuery(
+    filters: ReportFilterValues,
+): Record<string, string | number> {
+    const query: Record<string, string | number> = {};
+
+    for (const [key, value] of Object.entries(filters)) {
+        if (value !== null && value !== '') {
+            query[key] = value;
+        }
+    }
+
+    return query;
+}
+
 export function formatRange(filters: ReportFilterValues): string {
     return `${format(parseISO(filters.from), 'd MMM')} – ${format(parseISO(filters.to), 'd MMM yyyy')}`;
 }
@@ -42,17 +56,7 @@ export function ReportFilters({
     const [range, setRange] = useState<DateRange | undefined>();
 
     function applyFilters(changes: Partial<ReportFilterValues>) {
-        const next = { ...filters, ...changes };
-
-        const query: Record<string, string | number> = {};
-
-        for (const [key, value] of Object.entries(next)) {
-            if (value !== null && value !== '') {
-                query[key] = value;
-            }
-        }
-
-        router.get(url, query, {
+        router.get(url, filterQuery({ ...filters, ...changes }), {
             preserveState: true,
             preserveScroll: true,
             replace: true,
