@@ -37,7 +37,10 @@ type Taken = { zones: string[]; vehicle_ids: string[] };
 
 function UsedBadge() {
     return (
-        <Badge variant="secondary" className="ml-auto bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300">
+        <Badge
+            variant="secondary"
+            className="ml-auto bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300"
+        >
             Used
         </Badge>
     );
@@ -268,9 +271,9 @@ export default function EditLogsheet({
                                                             'delivery_date',
                                                             d
                                                                 ? format(
-                                                                    d,
-                                                                    'yyyy-MM-dd',
-                                                                )
+                                                                      d,
+                                                                      'yyyy-MM-dd',
+                                                                  )
                                                                 : '',
                                                         )
                                                     }
@@ -302,10 +305,17 @@ export default function EditLogsheet({
                                             <SelectContent>
                                                 <SelectGroup>
                                                     {zoneItems.map((item) => (
-                                                        <SelectItem key={item.value} value={item.value}>
+                                                        <SelectItem
+                                                            key={item.value}
+                                                            value={item.value}
+                                                        >
                                                             <span className="flex w-full items-center gap-2">
                                                                 {item.label}
-                                                                {takenZones.has(item.value) && <UsedBadge />}
+                                                                {takenZones.has(
+                                                                    item.value,
+                                                                ) && (
+                                                                    <UsedBadge />
+                                                                )}
                                                             </span>
                                                         </SelectItem>
                                                     ))}
@@ -337,10 +347,15 @@ export default function EditLogsheet({
                                         <SelectContent>
                                             <SelectGroup>
                                                 {vehicleItems.map((item) => (
-                                                    <SelectItem key={item.value} value={item.value}>
+                                                    <SelectItem
+                                                        key={item.value}
+                                                        value={item.value}
+                                                    >
                                                         <span className="flex w-full items-center gap-2">
                                                             {item.label}
-                                                            {takenVehicles.has(item.value) && <UsedBadge />}
+                                                            {takenVehicles.has(
+                                                                item.value,
+                                                            ) && <UsedBadge />}
                                                         </span>
                                                     </SelectItem>
                                                 ))}

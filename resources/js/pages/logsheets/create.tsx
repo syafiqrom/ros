@@ -37,7 +37,10 @@ type Taken = { zones: string[]; vehicle_ids: string[] };
 
 function UsedBadge() {
     return (
-        <Badge variant="secondary" className="ml-auto bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300">
+        <Badge
+            variant="secondary"
+            className="ml-auto bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300"
+        >
             Used
         </Badge>
     );
@@ -217,9 +220,9 @@ export default function CreateLogsheet({
                                                             'delivery_date',
                                                             d
                                                                 ? format(
-                                                                    d,
-                                                                    'yyyy-MM-dd',
-                                                                )
+                                                                      d,
+                                                                      'yyyy-MM-dd',
+                                                                  )
                                                                 : '',
                                                         )
                                                     }
@@ -260,8 +263,8 @@ export default function CreateLogsheet({
                                                                 {takenZones.has(
                                                                     item.value,
                                                                 ) && (
-                                                                        <UsedBadge />
-                                                                    )}
+                                                                    <UsedBadge />
+                                                                )}
                                                             </span>
                                                         </SelectItem>
                                                     ))}
