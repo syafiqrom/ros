@@ -595,7 +595,7 @@ export default function ImportOrderPage({
                                 )}
 
                                 {preview.newAddresses > 0 && (
-                                    <div className="flex items-center justify-between">
+                                    <div className="flex items-center justify-between rounded-xl border p-4">
                                         <div className="flex items-center gap-3">
                                             <MapPin className="size-5 text-amber-700" />
                                             <div>

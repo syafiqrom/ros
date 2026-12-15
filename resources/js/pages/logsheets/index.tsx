@@ -14,7 +14,7 @@ import {
     CardContent,
 } from '@/components/ui/card';
 import { isSameDay, parseISO } from 'date-fns';
-import { Plus, Box, CircleDashed, ClipboardList, Layers } from 'lucide-react';
+import { Plus, Hourglass, CheckCheck, ListChecks, Truck } from 'lucide-react';
 import { CardAction } from '@/components/ui/card';
 import {
     Select,
@@ -40,8 +40,8 @@ const STATUS_TABS = [
 ] as const;
 
 type Stats = {
-    ongoing: number;
-    today_total: number;
+    ongoing_logsheet_count: number;
+    today_logsheet_count: number;
     drops_done: number;
     drops_total: number;
     unassigned_count: number;
@@ -65,27 +65,27 @@ export default function LogsheetPage({
     const stats = [
         {
             title: 'Ongoing',
-            value: String(s.ongoing),
-            description: `of ${s.today_total} logsheets today`,
-            icon: Box,
+            value: String(s.ongoing_logsheet_count),
+            description: `of ${s.today_logsheet_count} logsheets today`,
+            icon: Hourglass,
         },
         {
             title: 'Drops done',
             value: `${s.drops_done} / ${s.drops_total}`,
             description: `${s.drops_total ? Math.round((s.drops_done / s.drops_total) * 100) : 0}% of today's drops`,
-            icon: CircleDashed,
+            icon: CheckCheck,
         },
         {
             title: 'Unassigned jobs',
             value: String(s.unassigned_count),
             description: `${s.unassigned_volume.toFixed(1)} m³ still to plan`,
-            icon: ClipboardList,
+            icon: ListChecks,
         },
         {
             title: 'Trucks',
             value: `${s.trucks_with_sheet} / ${s.trucks_total}`,
             description: `${s.trucks_total - s.trucks_with_sheet} without logsheet`,
-            icon: Layers,
+            icon: Truck,
         },
     ];
 

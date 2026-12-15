@@ -28,7 +28,7 @@ class LogsheetController extends Controller
             ->get();
 
         // Stats use ALL of today's logsheets, including completed ones
-        $todays = Logsheet::query()
+        $today_logsheet = Logsheet::query()
             ->whereDate('delivery_date', today())
             ->withCount([
                 'jobOrders',
@@ -39,13 +39,13 @@ class LogsheetController extends Controller
         return Inertia::render('logsheets/index', [
             'logsheets' => $logsheets,
             'stats' => [
-                'ongoing' => $todays->where('status', 'ongoing')->count(),
-                'today_total' => $todays->count(),
-                'drops_done' => (int) $todays->sum('jobs_done_count'),
-                'drops_total' => (int) $todays->sum('job_orders_count'),
-                'unassigned_count' => Order::where('status', 'unassigned')->count(),
-                'unassigned_volume' => (float) Order::where('status', 'unassigned')->sum('volum'),
-                'trucks_with_sheet' => $todays->pluck('vehicle_id')->filter()->unique()->count(),
+                'ongoing_logsheet_count' => $today_logsheet->where('status', 'ongoing')->count(),
+                'today_logsheet_count' => $today_logsheet->count(),
+                'drops_done' => (int) $today_logsheet->sum('jobs_done_count'),
+                'drops_total' => (int) $today_logsheet->sum('job_orders_count'),
+                'unassigned_count' => Order::where('status', 'new')->count(),
+                'unassigned_volume' => (float) Order::where('status', 'new')->sum('volum'),
+                'trucks_with_sheet' => $today_logsheet->pluck('vehicle_id')->filter()->unique()->count(),
                 'trucks_total' => Vehicle::count(),
             ],
         ]);
@@ -152,7 +152,7 @@ class LogsheetController extends Controller
             ->get();
 
         $orders_in_zone = Order::where('tzone', $logsheet->zone)
-            ->where('status', 'unassigned')
+            ->where('status', 'new')
             ->get();
 
         return Inertia::render('logsheets/assign', [

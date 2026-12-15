@@ -26,9 +26,27 @@ trait ParsesOrderRows
         ];
     }
 
-    protected function hashFor(array $data): string
+    /** Columns that only affect the duplicate hash and are never stored. */
+    protected function hashExtras(array $row): array
     {
-        return sha1(json_encode($data));
+        return array_filter([
+            'wadat' => $this->str($row['wadat'] ?? null),
+            'ptime' => $this->str($row['ptime'] ?? null),
+            'pernr' => $this->str($row['pernr'] ?? null),
+            'lgort' => $this->str($row['lgort'] ?? null),
+            'werks' => $this->str($row['werks'] ?? null),
+            'vstel' => $this->str($row['vstel'] ?? null),
+            'vkbur' => $this->str($row['vkbur'] ?? null),
+            'posnr' => $this->str($row['posnr'] ?? null),
+            'matnr' => $this->str($row['matnr'] ?? null),
+            'desc' => $this->str($row['desc'] ?? null),
+            'lfimg' => $this->str($row['lfimg'] ?? null),
+        ], fn ($v) => $v !== null);
+    }
+
+    protected function hashFor(array $data, array $extra = []): string
+    {
+        return sha1(json_encode($data + $extra));
     }
 
     /** [type, reason] or null if the row is fine */

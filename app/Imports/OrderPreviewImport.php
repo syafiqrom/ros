@@ -133,7 +133,7 @@ class OrderPreviewImport
                 continue;
             }
 
-            $hash = $this->hashFor($data);
+            $hash = $this->hashFor($data, $this->hashExtras($row));
             if (isset($this->seen[$hash])) {
                 $this->skipped[] = $base + ['type' => 'duplicate', 'reason' => 'Repeated earlier in this file'];
 
