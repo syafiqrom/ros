@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\Vehicle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -28,7 +29,7 @@ class LogsheetController extends Controller
             ->get();
 
         // Stats use ALL of today's logsheets, including completed ones
-        $todays = Logsheet::query()
+        $today_logsheet = Logsheet::query()
             ->whereDate('delivery_date', today())
             ->withCount([
                 'jobOrders',
@@ -39,35 +40,46 @@ class LogsheetController extends Controller
         return Inertia::render('logsheets/index', [
             'logsheets' => $logsheets,
             'stats' => [
-                'ongoing' => $todays->where('status', 'ongoing')->count(),
-                'today_total' => $todays->count(),
-                'drops_done' => (int) $todays->sum('jobs_done_count'),
-                'drops_total' => (int) $todays->sum('job_orders_count'),
-                'unassigned_count' => Order::where('status', 'unassigned')->count(),
-                'unassigned_volume' => (float) Order::where('status', 'unassigned')->sum('volum'),
-                'trucks_with_sheet' => $todays->pluck('vehicle_id')->filter()->unique()->count(),
+                'ongoing_logsheet_count' => $today_logsheet->where('status', 'ongoing')->count(),
+                'today_logsheet_count' => $today_logsheet->count(),
+                'drops_done' => (int) $today_logsheet->sum('jobs_done_count'),
+                'drops_total' => (int) $today_logsheet->sum('job_orders_count'),
+                'unassigned_count' => Order::where('status', 'new')->count(),
+                'unassigned_volume' => (float) Order::where('status', 'new')->sum('volum'),
+                'trucks_with_sheet' => $today_logsheet->pluck('vehicle_id')->filter()->unique()->count(),
                 'trucks_total' => Vehicle::count(),
             ],
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         $now = now();
         $date = today();
 
         // Before 12pm: today afternoon. After 12pm: tomorrow morning.
         if ($now->hour < 12) {
-            $batch = 'afternoon';
+            $defaultBatch = 'afternoon';
         } else {
-            $batch = 'morning';
+            $defaultBatch = 'morning';
             $date = $date->addDay();
         }
+        $defaultDate = $date->toDateString();
+
+        // Use query values if valid, otherwise fall back to defaults
+        $batch = in_array($request->query('batch'), ['morning', 'afternoon'], true)
+            ? $request->query('batch')
+            : $defaultBatch;
+
+        $deliveryDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('delivery_date'))
+            ? $request->query('delivery_date')
+            : $defaultDate;
 
         return Inertia::render('logsheets/create', [
             'vehicles' => Vehicle::orderBy('plate_number')->get(['id', 'plate_number']),
-            'default_batch' => $batch,
-            'default_date' => $date->toDateString(), // "2026-12-12"
+            'default_batch' => $defaultBatch,
+            'default_date' => $defaultDate,
+            'taken' => $this->takenFor($batch, $deliveryDate),
         ]);
     }
 
@@ -99,13 +111,24 @@ class LogsheetController extends Controller
         return $prefix.$number;
     }
 
-    public function edit(Logsheet $logsheet): Response
+    public function edit(Request $request, Logsheet $logsheet): Response
     {
+        $currentDate = $logsheet->delivery_date->format('Y-m-d');
+
+        // Use query values if valid, otherwise the logsheet's own values
+        $batch = in_array($request->query('batch'), ['morning', 'afternoon'], true)
+            ? $request->query('batch')
+            : $logsheet->batch;
+
+        $deliveryDate = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('delivery_date'))
+            ? $request->query('delivery_date')
+            : $currentDate;
+
         return Inertia::render('logsheets/edit', [
             'logsheet' => [
                 'id' => $logsheet->id,
                 'code' => $logsheet->code,
-                'delivery_date' => $logsheet->delivery_date->format('Y-m-d'),
+                'delivery_date' => $currentDate,
                 'batch' => $logsheet->batch,
                 'zone' => $logsheet->zone,
                 'load_time' => $logsheet->load_time ? substr($logsheet->load_time, 0, 5) : '',
@@ -115,6 +138,8 @@ class LogsheetController extends Controller
                 'vehicle_id' => (string) $logsheet->vehicle_id,
             ],
             'vehicles' => Vehicle::orderBy('plate_number')->get(['id', 'plate_number']),
+            // Exclude this logsheet so its own zone/truck aren't flagged as used
+            'taken' => $this->takenFor($batch, $deliveryDate, $logsheet->id),
         ]);
     }
 
@@ -152,7 +177,7 @@ class LogsheetController extends Controller
             ->get();
 
         $orders_in_zone = Order::where('tzone', $logsheet->zone)
-            ->where('status', 'unassigned')
+            ->where('status', 'new')
             ->get();
 
         return Inertia::render('logsheets/assign', [
@@ -180,5 +205,25 @@ class LogsheetController extends Controller
     public function example(): Response
     {
         return Inertia::render('logsheets/example');
+    }
+
+    /**
+     * Zones and vehicles already used by logsheets in the given batch/date.
+     *
+     * @return array{zones: Collection, vehicle_ids: Collection}
+     */
+    private function takenFor(string $batch, string $deliveryDate, ?int $exceptId = null): array
+    {
+        $existing = Logsheet::query()
+            ->where('batch', $batch)
+            ->whereDate('delivery_date', $deliveryDate)
+            ->when($exceptId, fn ($q) => $q->where('id', '!=', $exceptId))
+            ->get(['zone', 'vehicle_id']);
+
+        return [
+            'zones' => $existing->pluck('zone')->filter()->unique()->values(),
+            'vehicle_ids' => $existing->pluck('vehicle_id')->filter()->unique()
+                ->map(fn ($id) => (string) $id)->values(),
+        ];
     }
 }

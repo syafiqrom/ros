@@ -51,17 +51,6 @@ const navSections: NavSection[] = [
         ],
     },
     {
-        label: 'Insights',
-        items: [
-            {
-                title: 'Reports',
-                href: deliveryPerformance(),
-                icon: ChartColumn,
-                managerOnly: true,
-            },
-        ],
-    },
-    {
         label: 'Manage',
         items: [
             { title: 'Trucks', href: vehicles(), icon: Truck },
@@ -76,6 +65,12 @@ const navSections: NavSection[] = [
                 title: 'Users',
                 href: users(),
                 icon: Users,
+                managerOnly: true,
+            },
+            {
+                title: 'Reports',
+                href: deliveryPerformance(),
+                icon: ChartColumn,
                 managerOnly: true,
             },
             {

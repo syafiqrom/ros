@@ -1,11 +1,12 @@
 import * as React from 'react';
 import { format, parseISO } from 'date-fns';
 import { ChevronDownIcon } from 'lucide-react';
-import { Head, useForm } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { TimePicker } from '@/components/time-picker';
+import { Badge } from '@/components/ui/badge';
 import {
     Popover,
     PopoverContent,
@@ -32,6 +33,15 @@ import {
 import { index as logsheetsIndex, update, assign } from '@/routes/logsheets';
 
 type VehicleOption = { id: number; plate_number: string };
+type Taken = { zones: string[]; vehicle_ids: string[] };
+
+function UsedBadge() {
+    return (
+        <Badge variant="secondary" className="ml-auto bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300">
+            Used
+        </Badge>
+    );
+}
 
 type LogsheetData = {
     id: number;
@@ -66,9 +76,11 @@ const zoneItems = Array.from({ length: 13 }, (_, i) => {
 export default function EditLogsheet({
     logsheet,
     vehicles,
+    taken,
 }: {
     logsheet: LogsheetData;
     vehicles: VehicleOption[];
+    taken: Taken;
 }) {
     const { data, setData, put, processing, errors } = useForm({
         delivery_date: logsheet.delivery_date,
@@ -84,6 +96,33 @@ export default function EditLogsheet({
     const selectedDate = data.delivery_date
         ? parseISO(data.delivery_date)
         : undefined;
+
+    const takenZones = React.useMemo(() => new Set(taken.zones), [taken.zones]);
+    const takenVehicles = React.useMemo(
+        () => new Set(taken.vehicle_ids),
+        [taken.vehicle_ids],
+    );
+
+    // Re-fetch only the `taken` prop when batch or delivery date changes
+    const isFirstRender = React.useRef(true);
+    React.useEffect(() => {
+        if (isFirstRender.current) {
+            isFirstRender.current = false;
+            return; // initial `taken` already matches the logsheet's values
+        }
+        if (!data.batch || !data.delivery_date) return;
+
+        router.get(
+            window.location.pathname,
+            { batch: data.batch, delivery_date: data.delivery_date },
+            {
+                only: ['taken'],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
+    }, [data.batch, data.delivery_date]);
 
     const vehicleItems = vehicles.map((v) => ({
         label: v.plate_number,
@@ -229,9 +268,9 @@ export default function EditLogsheet({
                                                             'delivery_date',
                                                             d
                                                                 ? format(
-                                                                      d,
-                                                                      'yyyy-MM-dd',
-                                                                  )
+                                                                    d,
+                                                                    'yyyy-MM-dd',
+                                                                )
                                                                 : '',
                                                         )
                                                     }
@@ -263,11 +302,11 @@ export default function EditLogsheet({
                                             <SelectContent>
                                                 <SelectGroup>
                                                     {zoneItems.map((item) => (
-                                                        <SelectItem
-                                                            key={item.value}
-                                                            value={item.value}
-                                                        >
-                                                            {item.label}
+                                                        <SelectItem key={item.value} value={item.value}>
+                                                            <span className="flex w-full items-center gap-2">
+                                                                {item.label}
+                                                                {takenZones.has(item.value) && <UsedBadge />}
+                                                            </span>
                                                         </SelectItem>
                                                     ))}
                                                 </SelectGroup>
@@ -298,11 +337,11 @@ export default function EditLogsheet({
                                         <SelectContent>
                                             <SelectGroup>
                                                 {vehicleItems.map((item) => (
-                                                    <SelectItem
-                                                        key={item.value}
-                                                        value={item.value}
-                                                    >
-                                                        {item.label}
+                                                    <SelectItem key={item.value} value={item.value}>
+                                                        <span className="flex w-full items-center gap-2">
+                                                            {item.label}
+                                                            {takenVehicles.has(item.value) && <UsedBadge />}
+                                                        </span>
                                                     </SelectItem>
                                                 ))}
                                             </SelectGroup>

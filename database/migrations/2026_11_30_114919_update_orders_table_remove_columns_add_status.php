@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::table('orders', function (Blueprint $table) {
             $table->dropIndex(['plan_board', 'position']);
             $table->dropColumn(['priority', 'plan_board', 'position']);
-            $table->string('status')->default('unassigned')->after('volum');
+            $table->string('status')->default('new')->after('volum');
         });
     }
 

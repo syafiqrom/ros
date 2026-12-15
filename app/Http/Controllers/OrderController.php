@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Imports\OrderPreviewImport;
 use App\Jobs\ImportOrders;
+use App\Models\JobOrder;
+use App\Models\Logsheet;
 use App\Models\Order;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -21,8 +23,34 @@ class OrderController extends Controller
 {
     public function index(): Response
     {
+        $date = today();
+
+        $todayOrders = Order::where('pdate', $date);
+
+        $last_imported_time = Order::latest()->value('created_at');
+        $today_last_imported_time = Order::where('pdate', $date)->latest()->value('created_at');
+        $last_imported_order_count = $last_imported_time
+            ? Order::where('created_at', $last_imported_time)->count()
+            : 0;
+
+        $logsheetIds = Logsheet::where('delivery_date', $date)->pluck('id');
+
         return Inertia::render('orders/index', [
             'orders' => Order::latest()->get(),
+            'today_order_count' => (clone $todayOrders)->count(),
+            'today_unassigned_order_count' => (clone $todayOrders)->where('status', 'new')->count(),
+            'today_assigned_order_count' => JobOrder::whereIn('logsheet_id', $logsheetIds)->count(),
+            'today_logsheet_count' => $logsheetIds->count(),
+            'today_total_volume' => number_format((clone $todayOrders)->sum('volum'), 2),
+            'today_unassigned_volume' => number_format((clone $todayOrders)->where('status', 'new')->sum('volum'), 2),
+            'last_imported_time' => $last_imported_time,
+            'today_last_imported_time' => $today_last_imported_time,
+            'last_imported_order_count' => $last_imported_order_count,
+            'counts' => [
+                'new' => Order::where('status', 'new')->count(),
+                'assigned' => Order::where('status', 'assigned')->count(),
+                'all' => Order::count(),
+            ],
         ]);
     }
 

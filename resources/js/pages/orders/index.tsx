@@ -2,6 +2,8 @@ import * as React from 'react';
 import { Head, Link } from '@inertiajs/react';
 import { columns, type Order } from './columns';
 import { DataTable } from '@/components/ui/data-table';
+import { formatDate, formatDateTime } from '@/lib/format';
+import { Badge } from '@/components/ui/badge';
 import {
     index as orderRoute,
     importMethod as importRoute,
@@ -10,13 +12,13 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DatePicker } from '@/components/date-picker';
 import {
     Card,
+    CardAction,
     CardHeader,
     CardDescription,
     CardContent,
 } from '@/components/ui/card';
 import { isSameDay, parseISO } from 'date-fns';
 import { File, Box, CircleDashed, ClipboardList, Layers } from 'lucide-react';
-import { CardAction } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
     Select,
@@ -31,61 +33,84 @@ OrderPage.layout = {
     breadcrumbs: [{ title: 'Order', href: orderRoute() }],
 };
 
-const stats = [
-    {
-        title: 'Orders for 30 Nov',
-        value: '148',
-        description: 'Imported today 17:55',
-        icon: Box,
-    },
-    {
-        title: 'Unassigned',
-        value: '37',
-        description: 'incl. 5 re-deliveries',
-        icon: CircleDashed,
-    },
-    {
-        title: 'Assigned to logsheets',
-        value: '111',
-        description: 'across 8 logsheets',
-        icon: ClipboardList,
-    },
-    {
-        title: 'Total volume',
-        value: '196.4 m³',
-        description: 'Unassigned 41.8 m³',
-        icon: Layers,
-    },
-];
+type OrderPageProps = {
+    orders: Order[];
+    today_order_count: number;
+    today_unassigned_order_count: number;
+    today_assigned_order_count: number;
+    today_logsheet_count: number;
+    today_total_volume: string;
+    today_unassigned_volume: string;
+    last_imported_time: string | null;
+    today_last_imported_time: string | null;
+    last_imported_order_count: number;
+
+    counts: {
+        new: number;
+        assigned: number;
+        all: number;
+    };
+};
 
 const items = [
     { label: 'Select a zone', value: null },
-    { label: 'L01', value: 'L01' },
-    { label: 'L02', value: 'L02' },
-    { label: 'L03', value: 'L03' },
-    { label: 'L04', value: 'L04' },
-    { label: 'L05', value: 'L05' },
-    { label: 'L06', value: 'L06' },
-    { label: 'L07', value: 'L07' },
-    { label: 'L08', value: 'L08' },
-    { label: 'L09', value: 'L09' },
-    { label: 'L10', value: 'L10' },
-    { label: 'L11', value: 'L11' },
-    { label: 'L12', value: 'L12' },
-    { label: 'L13', value: 'L13' },
+    ...Array.from({ length: 13 }, (_, i) => {
+        const v = `L${String(i + 1).padStart(2, '0')}`;
+        return { label: v, value: v };
+    }),
 ];
 
-export default function OrderPage({ orders }: { orders: Order[] }) {
+export default function OrderPage({
+    orders,
+    today_order_count,
+    today_unassigned_order_count,
+    today_assigned_order_count,
+    today_logsheet_count,
+    today_total_volume,
+    today_unassigned_volume,
+    last_imported_time,
+    last_imported_order_count,
+    counts,
+}: OrderPageProps) {
     const [date, setDate] = React.useState<Date | undefined>();
-    const [status, setStatus] = React.useState('unassigned');
+    const [status, setStatus] = React.useState('new');
     const [zone, setZone] = React.useState<string | null>(null);
+
+    const stats = [
+        {
+            title: `Orders for ${formatDate(new Date().toISOString())}`,
+            value: String(today_order_count),
+            description: `${today_unassigned_order_count} new (not yet assigned)`,
+            icon: Box,
+        },
+        {
+            title: 'New imported orders',
+            value: String(last_imported_order_count),
+            description: last_imported_time
+                ? `Last imported ${formatDateTime(last_imported_time)}`
+                : 'No imports yet',
+            icon: CircleDashed,
+        },
+        {
+            title: 'Assigned to logsheets',
+            value: String(today_assigned_order_count),
+            description: `Across ${today_logsheet_count} logsheets`,
+            icon: ClipboardList,
+        },
+        {
+            title: 'Total volume',
+            value: `${today_total_volume} m³`,
+            description: `Unassigned ${today_unassigned_volume} m³`,
+            icon: Layers,
+        },
+    ];
 
     const filteredOrders = React.useMemo(() => {
         return orders.filter((row) => {
             if (date && !(row.pdate && isSameDay(parseISO(row.pdate), date)))
                 return false;
-            if (status !== 'all' && row.status !== status) return false; // adjust to your field name
-            if (zone && row.tzone !== zone) return false; // adjust to your field name
+            if (status !== 'all' && row.status !== status) return false;
+            if (zone && row.tzone !== zone) return false;
             return true;
         });
     }, [orders, date, status, zone]);
@@ -109,7 +134,7 @@ export default function OrderPage({ orders }: { orders: Order[] }) {
                 </div>
 
                 {/* Cards */}
-                <div className="grid grid-cols-4 gap-4">
+                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
                     {stats.map(({ title, value, description, icon: Icon }) => (
                         <Card key={title} size="sm">
                             <CardHeader>
@@ -137,13 +162,27 @@ export default function OrderPage({ orders }: { orders: Order[] }) {
                         <>
                             <Tabs value={status} onValueChange={setStatus}>
                                 <TabsList>
-                                    <TabsTrigger value="unassigned">
-                                        Unassigned
+                                    <TabsTrigger value="new" className="gap-2">
+                                        New
+                                        <Badge variant="secondary">
+                                            {counts.new}
+                                        </Badge>
                                     </TabsTrigger>
-                                    <TabsTrigger value="assigned">
+                                    <TabsTrigger
+                                        value="assigned"
+                                        className="gap-2"
+                                    >
                                         Assigned
+                                        <Badge variant="secondary">
+                                            {counts.assigned}
+                                        </Badge>
                                     </TabsTrigger>
-                                    <TabsTrigger value="all">All</TabsTrigger>
+                                    <TabsTrigger value="all" className="gap-2">
+                                        All
+                                        <Badge variant="secondary">
+                                            {counts.all}
+                                        </Badge>
+                                    </TabsTrigger>
                                 </TabsList>
                             </Tabs>
 
@@ -161,7 +200,7 @@ export default function OrderPage({ orders }: { orders: Order[] }) {
                                     <SelectGroup>
                                         {items.map((item) => (
                                             <SelectItem
-                                                key={item.value}
+                                                key={item.label}
                                                 value={item.value}
                                             >
                                                 {item.label}
