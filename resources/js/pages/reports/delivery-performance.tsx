@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { format, parseISO } from 'date-fns';
 import {
     Ban,
@@ -39,7 +39,8 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { deliveryPerformance } from '@/routes/reports';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { deliveryPerformance, logsheetHistory } from '@/routes/reports';
 import type { DeliveryPerformanceProps } from './types';
 
 const chartConfig = {
@@ -101,271 +102,325 @@ export default function DeliveryPerformance({
         <>
             <Head title="Delivery performance" />
 
-            {/* KPI cards */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <StatCard
-                    label="Jobs completed"
-                    value={completed.toLocaleString()}
-                    note={`${totals.delivered.toLocaleString()} delivered · ${totals.failed.toLocaleString()} failed`}
-                    icon={ListChecks}
-                />
-                <StatCard
-                    label="Success rate"
-                    value={formatPercent(successRate)}
-                    note="Delivered out of jobs completed"
-                    icon={CircleCheck}
-                />
-                <StatCard
-                    label="Cancelled"
-                    value={totals.cancelled.toLocaleString()}
-                    note={`${formatPercent(cancelledShare)} of all drops`}
-                    icon={Ban}
-                />
-                <StatCard
-                    label="Avg drops per logsheet"
-                    value={avgDrops === null ? '-' : avgDrops.toFixed(1)}
-                    note={`${totals.logsheets.toLocaleString()} logsheets`}
-                    icon={ClipboardList}
-                />
-            </div>
+            <div className="flex flex-col gap-4 p-4">
+                {/* Header */}
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl font-semibold">Reports</h1>
+                        <p className="text-sm text-muted-foreground">
+                            Based on finished jobs (delivered, failed or
+                            cancelled).
+                        </p>
+                    </div>
+                    <Button variant="outline" onClick={() => window.print()}>
+                        <Printer />
+                        Print
+                    </Button>
+                </div>
 
-            <div className="grid gap-4 lg:grid-cols-5">
-                {/* Deliveries per day */}
-                <Card
-                    className={
-                        chartExpanded ? 'lg:col-span-5' : 'lg:col-span-2'
-                    }
-                >
-                    <CardHeader>
-                        <CardTitle>Deliveries per day</CardTitle>
-                        <CardDescription>Working days only</CardDescription>
-                        <CardAction>
-                            <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label={
-                                    chartExpanded
-                                        ? 'Shrink chart'
-                                        : 'Expand chart'
-                                }
-                                title={
-                                    chartExpanded
-                                        ? 'Shrink chart'
-                                        : 'Expand chart'
-                                }
+                {/* Tabs + filters */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                    <Tabs value="delivery-performance">
+                        <TabsList className="max-w-full overflow-x-auto">
+                            <TabsTrigger
+                                value="delivery-performance"
                                 onClick={() =>
-                                    setChartExpanded((expanded) => !expanded)
+                                    router.get(deliveryPerformance().url)
                                 }
-                                className="hidden lg:inline-flex"
                             >
-                                {chartExpanded ? <Minimize2 /> : <Maximize2 />}
-                            </Button>
-                        </CardAction>
-                    </CardHeader>
-                    <CardContent className="flex flex-1 flex-col">
-                        {hasDayData ? (
-                            <ChartContainer
-                                config={chartConfig}
-                                className="aspect-auto min-h-72 w-full flex-1"
+                                Delivery performance
+                            </TabsTrigger>
+                            <TabsTrigger value="failed-deliveries" disabled>
+                                Failed deliveries
+                            </TabsTrigger>
+                            <TabsTrigger value="truck-utilisation" disabled>
+                                Truck utilisation
+                            </TabsTrigger>
+                            <TabsTrigger
+                                value="logsheet-history"
+                                onClick={() =>
+                                    router.get(logsheetHistory().url)
+                                }
                             >
-                                <BarChart
-                                    accessibilityLayer
-                                    data={perDay}
-                                    maxBarSize={90}
-                                >
-                                    <CartesianGrid vertical={false} />
-                                    <XAxis
-                                        dataKey="date"
-                                        tickLine={false}
-                                        axisLine={false}
-                                        tickMargin={8}
-                                        tickFormatter={(value: string) =>
-                                            format(parseISO(value), 'd MMM')
-                                        }
-                                    />
-                                    <YAxis
-                                        allowDecimals={false}
-                                        tickLine={false}
-                                        axisLine={false}
-                                        width={32}
-                                    />
-                                    <ChartTooltip
-                                        content={
-                                            <ChartTooltipContent
-                                                labelFormatter={(value) =>
-                                                    typeof value === 'string'
-                                                        ? format(
-                                                              parseISO(value),
-                                                              'EEE, d MMM',
-                                                          )
-                                                        : ''
-                                                }
-                                            />
-                                        }
-                                    />
-                                    <ChartLegend
-                                        content={<ChartLegendContent />}
-                                    />
-                                    <Bar
-                                        dataKey="delivered"
-                                        stackId="jobs"
-                                        fill="var(--color-delivered)"
-                                        stroke="var(--card)"
-                                        strokeWidth={2}
-                                        radius={[4, 4, 4, 4]}
-                                    />
-                                    <Bar
-                                        dataKey="failed"
-                                        stackId="jobs"
-                                        fill="var(--color-failed)"
-                                        stroke="var(--card)"
-                                        strokeWidth={2}
-                                        radius={[4, 4, 4, 4]}
-                                    />
-                                    <Bar
-                                        dataKey="cancelled"
-                                        stackId="jobs"
-                                        fill="var(--color-cancelled)"
-                                        stroke="var(--card)"
-                                        strokeWidth={2}
-                                        radius={[4, 4, 4, 4]}
-                                    />
-                                </BarChart>
-                            </ChartContainer>
-                        ) : (
-                            <p className="py-16 text-center text-sm text-muted-foreground">
-                                No finished jobs in this range.
-                            </p>
-                        )}
-                    </CardContent>
-                </Card>
+                                Logsheet History
+                            </TabsTrigger>
+                        </TabsList>
+                    </Tabs>
 
-                {/* Performance by truck */}
-                <Card
-                    className={
-                        chartExpanded ? 'lg:col-span-5' : 'lg:col-span-3'
-                    }
-                >
-                    <CardHeader>
-                        <CardTitle>Performance by truck</CardTitle>
-                        <CardDescription>
-                            {formatRange(filters)} · sorted by success rate
-                        </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        {truckRows.length === 0 ? (
-                            <p className="py-16 text-center text-sm text-muted-foreground">
-                                No finished jobs in this range.
-                            </p>
-                        ) : (
-                            <div className="overflow-hidden rounded-md border">
-                                <Table className="tabular-nums">
-                                    <TableHeader>
-                                        <TableRow>
-                                            <TableHead>Truck</TableHead>
-                                            <TableHead className="text-right">
-                                                Logsheets
-                                            </TableHead>
-                                            <TableHead className="text-right">
-                                                Morning
-                                            </TableHead>
-                                            <TableHead className="text-right">
-                                                Afternoon
-                                            </TableHead>
-                                            <TableHead className="text-right">
-                                                Jobs
-                                            </TableHead>
-                                            <TableHead className="text-right">
-                                                Delivered
-                                            </TableHead>
-                                            <TableHead className="text-right">
-                                                Failed
-                                            </TableHead>
-                                            <TableHead className="text-right">
-                                                Success
-                                            </TableHead>
-                                            <TableHead className="text-right">
-                                                Cancelled
-                                            </TableHead>
-                                        </TableRow>
-                                    </TableHeader>
-                                    <TableBody>
-                                        {truckRows.map((truck) => (
-                                            <TableRow key={truck.id}>
-                                                <TableCell className="font-medium">
-                                                    {truck.plate_number}
+                    <ReportFilters
+                        url={deliveryPerformance().url}
+                        filters={filters}
+                        vehicles={vehicles}
+                        zones={zones}
+                        maxDays={maxDays}
+                    />
+                </div>
+
+                {/* KPI cards */}
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <StatCard
+                        label="Jobs completed"
+                        value={completed.toLocaleString()}
+                        note={`${totals.delivered.toLocaleString()} delivered · ${totals.failed.toLocaleString()} failed`}
+                        icon={ListChecks}
+                    />
+                    <StatCard
+                        label="Success rate"
+                        value={formatPercent(successRate)}
+                        note="Delivered out of jobs completed"
+                        icon={CircleCheck}
+                    />
+                    <StatCard
+                        label="Cancelled"
+                        value={totals.cancelled.toLocaleString()}
+                        note={`${formatPercent(cancelledShare)} of all drops`}
+                        icon={Ban}
+                    />
+                    <StatCard
+                        label="Avg drops per logsheet"
+                        value={avgDrops === null ? '-' : avgDrops.toFixed(1)}
+                        note={`${totals.logsheets.toLocaleString()} logsheets`}
+                        icon={ClipboardList}
+                    />
+                </div>
+
+                <div className="grid gap-4 lg:grid-cols-5">
+                    {/* Deliveries per day */}
+                    <Card
+                        className={
+                            chartExpanded ? 'lg:col-span-5' : 'lg:col-span-2'
+                        }
+                    >
+                        <CardHeader>
+                            <CardTitle>Deliveries per day</CardTitle>
+                            <CardDescription>Working days only</CardDescription>
+                            <CardAction>
+                                <Button
+                                    variant="ghost"
+                                    size="icon-sm"
+                                    aria-label={
+                                        chartExpanded
+                                            ? 'Shrink chart'
+                                            : 'Expand chart'
+                                    }
+                                    title={
+                                        chartExpanded
+                                            ? 'Shrink chart'
+                                            : 'Expand chart'
+                                    }
+                                    onClick={() =>
+                                        setChartExpanded((expanded) => !expanded)
+                                    }
+                                    className="hidden lg:inline-flex"
+                                >
+                                    {chartExpanded ? <Minimize2 /> : <Maximize2 />}
+                                </Button>
+                            </CardAction>
+                        </CardHeader>
+                        <CardContent className="flex flex-1 flex-col">
+                            {hasDayData ? (
+                                <ChartContainer
+                                    config={chartConfig}
+                                    className="aspect-auto min-h-72 w-full flex-1"
+                                >
+                                    <BarChart
+                                        accessibilityLayer
+                                        data={perDay}
+                                        maxBarSize={90}
+                                    >
+                                        <CartesianGrid vertical={false} />
+                                        <XAxis
+                                            dataKey="date"
+                                            tickLine={false}
+                                            axisLine={false}
+                                            tickMargin={8}
+                                            tickFormatter={(value: string) =>
+                                                format(parseISO(value), 'd MMM')
+                                            }
+                                        />
+                                        <YAxis
+                                            allowDecimals={false}
+                                            tickLine={false}
+                                            axisLine={false}
+                                            width={32}
+                                        />
+                                        <ChartTooltip
+                                            content={
+                                                <ChartTooltipContent
+                                                    labelFormatter={(value) =>
+                                                        typeof value === 'string'
+                                                            ? format(
+                                                                parseISO(value),
+                                                                'EEE, d MMM',
+                                                            )
+                                                            : ''
+                                                    }
+                                                />
+                                            }
+                                        />
+                                        <ChartLegend
+                                            content={<ChartLegendContent />}
+                                        />
+                                        <Bar
+                                            dataKey="delivered"
+                                            stackId="jobs"
+                                            fill="var(--color-delivered)"
+                                            stroke="var(--card)"
+                                            strokeWidth={2}
+                                            radius={[4, 4, 4, 4]}
+                                        />
+                                        <Bar
+                                            dataKey="failed"
+                                            stackId="jobs"
+                                            fill="var(--color-failed)"
+                                            stroke="var(--card)"
+                                            strokeWidth={2}
+                                            radius={[4, 4, 4, 4]}
+                                        />
+                                        <Bar
+                                            dataKey="cancelled"
+                                            stackId="jobs"
+                                            fill="var(--color-cancelled)"
+                                            stroke="var(--card)"
+                                            strokeWidth={2}
+                                            radius={[4, 4, 4, 4]}
+                                        />
+                                    </BarChart>
+                                </ChartContainer>
+                            ) : (
+                                <p className="py-16 text-center text-sm text-muted-foreground">
+                                    No finished jobs in this range.
+                                </p>
+                            )}
+                        </CardContent>
+                    </Card>
+
+                    {/* Performance by truck */}
+                    <Card
+                        className={
+                            chartExpanded ? 'lg:col-span-5' : 'lg:col-span-3'
+                        }
+                    >
+                        <CardHeader>
+                            <CardTitle>Performance by truck</CardTitle>
+                            <CardDescription>
+                                {formatRange(filters)} · sorted by success rate
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            {truckRows.length === 0 ? (
+                                <p className="py-16 text-center text-sm text-muted-foreground">
+                                    No finished jobs in this range.
+                                </p>
+                            ) : (
+                                <div className="overflow-hidden rounded-md border">
+                                    <Table className="tabular-nums">
+                                        <TableHeader>
+                                            <TableRow>
+                                                <TableHead>Truck</TableHead>
+                                                <TableHead className="text-right">
+                                                    Logsheets
+                                                </TableHead>
+                                                <TableHead className="text-right">
+                                                    Morning
+                                                </TableHead>
+                                                <TableHead className="text-right">
+                                                    Afternoon
+                                                </TableHead>
+                                                <TableHead className="text-right">
+                                                    Jobs
+                                                </TableHead>
+                                                <TableHead className="text-right">
+                                                    Delivered
+                                                </TableHead>
+                                                <TableHead className="text-right">
+                                                    Failed
+                                                </TableHead>
+                                                <TableHead className="text-right">
+                                                    Success
+                                                </TableHead>
+                                                <TableHead className="text-right">
+                                                    Cancelled
+                                                </TableHead>
+                                            </TableRow>
+                                        </TableHeader>
+                                        <TableBody>
+                                            {truckRows.map((truck) => (
+                                                <TableRow key={truck.id}>
+                                                    <TableCell className="font-medium">
+                                                        {truck.plate_number}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {truck.logsheets}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {truck.morning}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {truck.afternoon}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {truck.jobs.toLocaleString()}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {truck.delivered.toLocaleString()}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {truck.failed.toLocaleString()}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {formatPercent(
+                                                            truck.success,
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell className="text-right">
+                                                        {truck.cancelled}
+                                                    </TableCell>
+                                                </TableRow>
+                                            ))}
+                                        </TableBody>
+                                        <TableFooter>
+                                            <TableRow className="font-semibold">
+                                                <TableCell>Total</TableCell>
+                                                <TableCell className="text-right">
+                                                    {totals.logsheets.toLocaleString()}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    {truck.logsheets}
+                                                    {batchTotals.morning.toLocaleString()}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    {truck.morning}
+                                                    {batchTotals.afternoon.toLocaleString()}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    {truck.afternoon}
+                                                    {completed.toLocaleString()}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    {truck.jobs.toLocaleString()}
+                                                    {totals.delivered.toLocaleString()}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    {truck.delivered.toLocaleString()}
+                                                    {totals.failed.toLocaleString()}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    {truck.failed.toLocaleString()}
+                                                    {formatPercent(successRate)}
                                                 </TableCell>
                                                 <TableCell className="text-right">
-                                                    {formatPercent(
-                                                        truck.success,
-                                                    )}
-                                                </TableCell>
-                                                <TableCell className="text-right">
-                                                    {truck.cancelled}
+                                                    {totals.cancelled.toLocaleString()}
                                                 </TableCell>
                                             </TableRow>
-                                        ))}
-                                    </TableBody>
-                                    <TableFooter>
-                                        <TableRow className="font-semibold">
-                                            <TableCell>Total</TableCell>
-                                            <TableCell className="text-right">
-                                                {totals.logsheets.toLocaleString()}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                {batchTotals.morning.toLocaleString()}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                {batchTotals.afternoon.toLocaleString()}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                {completed.toLocaleString()}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                {totals.delivered.toLocaleString()}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                {totals.failed.toLocaleString()}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                {formatPercent(successRate)}
-                                            </TableCell>
-                                            <TableCell className="text-right">
-                                                {totals.cancelled.toLocaleString()}
-                                            </TableCell>
-                                        </TableRow>
-                                    </TableFooter>
-                                </Table>
-                            </div>
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
-        </>
-    );
+                                        </TableFooter>
+                                    </Table>
+                                </div>
+                            )}
+                        </CardContent>
+                    </Card>
+                </div>
+            </>
+            );
 }
 
-DeliveryPerformance.layout = {
-    breadcrumbs: [
-        { title: 'Reports', href: deliveryPerformance() },
-        { title: 'Delivery performance', href: deliveryPerformance() },
-    ],
+            DeliveryPerformance.layout = {
+                breadcrumbs: [
+            {title: 'Reports', href: deliveryPerformance() },
+            {title: 'Delivery performance', href: deliveryPerformance() },
+            ],
 };

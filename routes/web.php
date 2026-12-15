@@ -82,6 +82,7 @@ Route::middleware(['auth'])->group(function () {
             Route::get('delivery-performance', [ReportController::class, 'deliveryPerformance'])->name('delivery-performance');
             Route::get('failed-deliveries', [ReportController::class, 'failedDeliveries'])
                 ->name('failed-deliveries');
+            Route::get('logsheet-history', [ReportController::class, 'logsheetHistory'])->name('logsheet-history');
         });
 });
 

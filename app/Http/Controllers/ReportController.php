@@ -236,4 +236,23 @@ class ReportController extends Controller
             'cancelled' => (int) ($row->cancelled ?? 0),
         ];
     }
+
+    // Loghseet History
+    public function logsheetHistory(Request $request): Response
+    {
+        $logsheets = Logsheet::query()
+            ->where('status', 'completed')
+            ->with('vehicle:id,plate_number,capacity_cubic_meter')
+            ->withCount([
+                'jobOrders',
+                'jobOrders as jobs_done_count' => fn ($q) => $q->where('status', '!=', 'pending'),
+            ])
+            ->withSum('jobOrders as total_volume', 'volume')
+            ->latest('delivery_date')
+            ->get();
+
+        return Inertia::render('reports/logsheet-history', [
+            'logsheets' => $logsheets,
+        ]);
+    }
 }
