@@ -39,3 +39,33 @@ export type FailedDeliveriesProps = ReportFilterOptions & {
     repeatCustomers: number;
     failedJobs: FailedJobRow[];
 };
+
+export type UtilisationRow = {
+    id: number;
+    plate_number: string;
+    logsheets: number;
+    morning: number;
+    afternoon: number;
+    avg_volume: number;
+    peak: number;
+    peak_date: string | null;
+    peak_batch: string | null;
+    capacity: number;
+    load: number | null;
+    drops: number;
+    over_capacity: number;
+};
+
+export type TruckUtilisationProps = ReportFilterOptions & {
+    totals: {
+        logsheets: number;
+        morning: number;
+        afternoon: number;
+        trucksUsed: number;
+        trucksTotal: number;
+        load: number | null;
+        drops: number;
+        overCapacity: number;
+    };
+    perTruck: UtilisationRow[];
+};

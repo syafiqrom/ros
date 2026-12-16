@@ -19,12 +19,23 @@ class VehicleSeeder extends Seeder
             'JHD', 'W6280P', 'SD8622R', 'BINU',
         ];
 
+        // Estimated m³ capacity: biggest load seen on the 4 Nov 2026 lorry lists (rounded up), at least 20.
+        $capacities = [
+            'VX8380' => 29,
+            'AGG2515' => 23,
+            'VBY8380' => 23,
+            'BNU8380' => 22,
+            'WA8370F' => 22,
+            'RV8380' => 21,
+            'NDE8380' => 21,
+        ];
+
         $vehicles = array_map(fn ($plate) => [
             'plate_number' => $plate,
             'brand' => 'Isuzu',
             'model' => 'NPR 75',
             'capacity_metric_ton' => 3,
-            'capacity_cubic_meter' => 15,
+            'capacity_cubic_meter' => $capacities[$plate] ?? 20,
             'cost_per_km' => 1.20,
             'cost_per_hour' => 25.00,
             'status' => 'available',

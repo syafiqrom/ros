@@ -8,6 +8,7 @@ import { useCurrentUrl } from '@/hooks/use-current-url';
 import {
     deliveryPerformance,
     failedDeliveries,
+    truckUtilisation,
     logsheetHistory,
 } from '@/routes/reports';
 import type { ReportFilterOptions } from '@/types';
@@ -33,7 +34,7 @@ const reportTabs: {
     {
         value: 'truck-utilisation',
         label: 'Truck utilisation',
-        url: null,
+        url: truckUtilisation().url,
         usesFilters: true,
     },
     {

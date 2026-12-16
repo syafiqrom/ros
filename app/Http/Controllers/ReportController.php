@@ -160,6 +160,69 @@ class ReportController extends Controller
         ]);
     }
 
+    public function truckUtilisation(Request $request): Response
+    {
+        $filters = $this->filters($request);
+
+        $perLogsheet = $this->filteredJobs($filters)
+            ->where('logsheets.status', '!=', 'draft')
+            ->selectRaw('logsheets.id, logsheets.vehicle_id, logsheets.batch, logsheets.delivery_date, SUM(job_orders.volume) AS volume, '
+                ."SUM(CASE WHEN job_orders.status IN ('delivered', 'failed') THEN 1 ELSE 0 END) AS drops")
+            ->groupBy('logsheets.id', 'logsheets.vehicle_id', 'logsheets.batch', 'logsheets.delivery_date');
+
+        $peakTrips = (clone $perLogsheet)
+            ->get()
+            ->groupBy('vehicle_id')
+            ->map(fn ($trips) => $trips->sortByDesc('volume')->first());
+
+        $perTruck = DB::query()
+            ->fromSub($perLogsheet, 'sheets')
+            ->join('vehicles', 'vehicles.id', '=', 'sheets.vehicle_id')
+            ->selectRaw('vehicles.id, vehicles.plate_number, vehicles.capacity_cubic_meter AS capacity, '
+                .'COUNT(*) AS logsheets, AVG(sheets.volume) AS avg_volume, MAX(sheets.volume) AS peak, '
+                .'SUM(sheets.drops) AS drops, '
+                ."SUM(CASE WHEN sheets.batch = 'morning' THEN 1 ELSE 0 END) AS morning, "
+                ."SUM(CASE WHEN sheets.batch = 'afternoon' THEN 1 ELSE 0 END) AS afternoon, "
+                .'SUM(CASE WHEN sheets.volume > vehicles.capacity_cubic_meter THEN 1 ELSE 0 END) AS over_capacity')
+            ->groupBy('vehicles.id', 'vehicles.plate_number', 'vehicles.capacity_cubic_meter')
+            ->get()
+            ->map(fn ($row) => [
+                'id' => $row->id,
+                'plate_number' => $row->plate_number,
+                'logsheets' => (int) $row->logsheets,
+                'morning' => (int) $row->morning,
+                'afternoon' => (int) $row->afternoon,
+                'avg_volume' => round((float) $row->avg_volume, 1),
+                'peak' => round((float) $row->peak, 1),
+                'peak_date' => $peakTrips->get($row->id)?->delivery_date,
+                'peak_batch' => $peakTrips->get($row->id)?->batch,
+                'capacity' => round((float) $row->capacity, 2),
+                'load' => $row->capacity > 0 ? round($row->avg_volume / $row->capacity * 100, 1) : null,
+                'drops' => (int) $row->drops,
+                'over_capacity' => (int) $row->over_capacity,
+            ])
+            ->sortByDesc('load')
+            ->values();
+
+        $logsheets = $perTruck->sum('logsheets');
+
+        return Inertia::render('reports/truck-utilisation', [
+            ...$this->filterProps($filters),
+            'totals' => [
+                'logsheets' => $logsheets,
+                'trucksUsed' => $perTruck->count(),
+                'trucksTotal' => $filters['vehicle'] ? 1 : Vehicle::count(),
+                // every logsheet counts equally, so weight each truck's load by its logsheets
+                'load' => $logsheets > 0
+                    ? round($perTruck->sum(fn ($truck) => ($truck['load'] ?? 0) * $truck['logsheets']) / $logsheets, 1)
+                    : null,
+                'drops' => $perTruck->sum('drops'),
+                'overCapacity' => $perTruck->sum('over_capacity'),
+            ],
+            'perTruck' => $perTruck,
+        ]);
+    }
+
     /**
      * Read the shared report filters from the URL.
      *
