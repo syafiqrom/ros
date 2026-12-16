@@ -12,7 +12,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { deliveryPerformance, logsheetHistory } from '@/routes/reports';
-import { columns, type Logsheet } from './logsheet-history-columns';
+import { columns, type Logsheet } from './columns-logsheet-history';
 
 LogsheetHistory.layout = {
     breadcrumbs: [
@@ -28,125 +28,19 @@ export default function LogsheetHistory({
 }: {
     logsheets: Logsheet[];
 }) {
-    const [date, setDate] = React.useState<Date | undefined>();
-    const [zone, setZone] = React.useState<string | null>(null);
-    const [truck, setTruck] = React.useState<string | null>(null);
-
-    const zoneItems = React.useMemo<Option[]>(() => {
-        const zones = new Set<string>();
-
-        for (const row of logsheets) {
-            if (row.zone) {
-                zones.add(row.zone);
-            }
-        }
-
-        return [
-            { label: 'All zones', value: null },
-            ...[...zones].sort().map((z) => ({ label: z, value: z })),
-        ];
-    }, [logsheets]);
-
-    const truckItems = React.useMemo<Option[]>(() => {
-        const plates = new Set<string>();
-
-        for (const row of logsheets) {
-            if (row.vehicle?.plate_number) {
-                plates.add(row.vehicle.plate_number);
-            }
-        }
-
-        return [
-            { label: 'All trucks', value: null },
-            ...[...plates].sort().map((p) => ({ label: p, value: p })),
-        ];
-    }, [logsheets]);
-
-    // The controller only sends completed logsheets, so no status filter is needed here.
-    const filteredLogsheets = React.useMemo(
-        () =>
-            logsheets.filter((row) => {
-                if (
-                    date &&
-                    !(
-                        row.delivery_date &&
-                        isSameDay(parseISO(row.delivery_date), date)
-                    )
-                ) {
-                    return false;
-                }
-
-                if (zone && row.zone !== zone) {
-                    return false;
-                }
-
-                if (truck && row.vehicle?.plate_number !== truck) {
-                    return false;
-                }
-
-                return true;
-            }),
-        [logsheets, date, zone, truck],
-    );
-
     return (
         <>
             <Head title="Logsheet history" />
 
             <DataTable
                 columns={columns}
-                data={filteredLogsheets}
-                searchColumn="logsheet"
-                searchPlaceholder="Search"
-                filters={
-                    <>
-                        <DatePicker value={date} onChange={setDate} />
+                data={logsheets}
+                searchColumn="code"
+                searchPlaceholder="Search logsheet..."
+                filters=
+                <>
 
-                        <Select
-                            items={truckItems}
-                            value={truck}
-                            onValueChange={setTruck}
-                        >
-                            <SelectTrigger className="w-40">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    {truckItems.map((item) => (
-                                        <SelectItem
-                                            key={item.label}
-                                            value={item.value}
-                                        >
-                                            {item.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-
-                        <Select
-                            items={zoneItems}
-                            value={zone}
-                            onValueChange={setZone}
-                        >
-                            <SelectTrigger className="w-36">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectGroup>
-                                    {zoneItems.map((item) => (
-                                        <SelectItem
-                                            key={item.label}
-                                            value={item.value}
-                                        >
-                                            {item.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-                    </>
-                }
+                </>
             />
         </>
     );

@@ -18,31 +18,31 @@ const reportTabs: {
     url: string | null;
     usesFilters: boolean;
 }[] = [
-    {
-        value: 'delivery-performance',
-        label: 'Delivery performance',
-        url: deliveryPerformance().url,
-        usesFilters: true,
-    },
-    {
-        value: 'failed-deliveries',
-        label: 'Failed deliveries',
-        url: failedDeliveries().url,
-        usesFilters: true,
-    },
-    {
-        value: 'truck-utilisation',
-        label: 'Truck utilisation',
-        url: null,
-        usesFilters: true,
-    },
-    {
-        value: 'logsheet-history',
-        label: 'Logsheet history',
-        url: logsheetHistory().url,
-        usesFilters: false,
-    },
-];
+        {
+            value: 'delivery-performance',
+            label: 'Delivery performance',
+            url: deliveryPerformance().url,
+            usesFilters: true,
+        },
+        {
+            value: 'failed-deliveries',
+            label: 'Failed deliveries',
+            url: failedDeliveries().url,
+            usesFilters: true,
+        },
+        {
+            value: 'truck-utilisation',
+            label: 'Truck utilisation',
+            url: null,
+            usesFilters: true,
+        },
+        {
+            value: 'logsheet-history',
+            label: 'Logsheet history',
+            url: logsheetHistory().url,
+            usesFilters: true,
+        },
+    ];
 
 export default function ReportsLayout({ children }: PropsWithChildren) {
     // Partial: some report pages (e.g. logsheet history) don't send the shared filter props.
