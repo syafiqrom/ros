@@ -28,6 +28,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { Map, MapTileLayer, MapMarker, MapMarkerClusterGroup } from "@/components/ui/map"
 
 type Logsheet = {
     id: number;
@@ -50,6 +51,8 @@ type DashboardProps = {
     cancelled_job_count: number;
     need_logsheet_count: number;
     ongoing_logsheets: Logsheet[];
+    vehicle_locations: { id: number, lat: number, lng: number }[];
+    map_center: { lat: number, lng: number };
 };
 
 export default function Dashboard({
@@ -61,6 +64,8 @@ export default function Dashboard({
     cancelled_job_count,
     need_logsheet_count,
     ongoing_logsheets,
+    vehicle_locations,
+    map_center,
 }: DashboardProps) {
     const stats = [
         {
@@ -192,7 +197,14 @@ export default function Dashboard({
                         </Table>
                     </div>
                     <div className="relative overflow-hidden rounded-xl border">
-                        <PlaceholderPattern className="absolute inset-0 size-full stroke-neutral-900/20 dark:stroke-neutral-100/20" />
+                        <Map center={map_center} zoom={10} className="h-full w-full">
+                            <MapTileLayer />
+                            <MapMarkerClusterGroup>
+                                {vehicle_locations.map((v) => (
+                                    <MapMarker key={v.id} position={{ lat: v.lat, lng: v.lng }} />
+                                ))}
+                            </MapMarkerClusterGroup>
+                        </Map>
                     </div>
                 </div>
             </div>

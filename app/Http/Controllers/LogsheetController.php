@@ -16,6 +16,9 @@ use Inertia\Response;
 
 class LogsheetController extends Controller
 {
+    // Fallback when there are no vehicles coordinate to show (Kuala Lumpur)
+    private const DEFAULT_CENTER = ['lat' => 3.139, 'lng' => 101.6869];
+
     public function index(): Response
     {
         $logsheets = Logsheet::query()
@@ -180,10 +183,14 @@ class LogsheetController extends Controller
             ->where('status', 'new')
             ->get();
 
+        $locations = $this->jobLocations();
+
         return Inertia::render('logsheets/assign', [
             'logsheet' => $logsheet,
             'jobs_in_logsheet' => $jobs_in_logsheet,
             'orders_in_zone' => $orders_in_zone,
+            'job_locations' => $locations,
+            'map_center' => $this->mapCenter($locations),
         ]);
     }
 
@@ -224,6 +231,40 @@ class LogsheetController extends Controller
             'zones' => $existing->pluck('zone')->filter()->unique()->values(),
             'vehicle_ids' => $existing->pluck('vehicle_id')->filter()->unique()
                 ->map(fn ($id) => (string) $id)->values(),
+        ];
+    }
+
+    public function jobLocations()
+    {
+        // TODO: replace with real data, e.g. latest GPS ping per vehicle
+        return collect([
+            ['id' => 1,  'lat' => 3.20325,   'lng' => 101.63809],
+            ['id' => 2,  'lat' => 3.427945,  'lng' => 101.55825],
+            ['id' => 3,  'lat' => 3.0966381, 'lng' => 101.3914884],
+            ['id' => 4,  'lat' => 3.0249624, 'lng' => 101.4796400],
+            ['id' => 5,  'lat' => 3.0650191, 'lng' => 101.4796140],
+            ['id' => 6,  'lat' => 3.0240840, 'lng' => 101.6111970],
+            ['id' => 7,  'lat' => 2.9856603, 'lng' => 101.5470875],
+            ['id' => 8,  'lat' => 3.0512123, 'lng' => 101.6205254],
+            ['id' => 9,  'lat' => 2.9374998, 'lng' => 101.8216629],
+            ['id' => 10, 'lat' => 3.0110989, 'lng' => 101.7423350],
+            ['id' => 11, 'lat' => 3.1500313, 'lng' => 101.4750852],
+            ['id' => 12, 'lat' => 3.0073770, 'lng' => 101.6157257],
+            ['id' => 13, 'lat' => 3.072392,  'lng' => 101.410973],
+        ]);
+    }
+
+    private function mapCenter(Collection $points): array
+    {
+        if ($points->isEmpty()) {
+            return self::DEFAULT_CENTER;
+        }
+
+        // Midpoint of the bounding box. Unlike a plain average, a cluster of
+        // vehicles in one spot won't drag the map away from an outlier.
+        return [
+            'lat' => ($points->min('lat') + $points->max('lat')) / 2,
+            'lng' => ($points->min('lng') + $points->max('lng')) / 2,
         ];
     }
 }

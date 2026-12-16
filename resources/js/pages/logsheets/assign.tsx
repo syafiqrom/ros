@@ -1,4 +1,5 @@
 import { Head, router, Link } from '@inertiajs/react';
+import { cn } from '@/lib/utils';
 import { useMemo, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import {
@@ -18,7 +19,8 @@ import {
 } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Pencil, Plus } from 'lucide-react';
+import { PanelRightClose, PanelRightOpen, Pencil, Plus } from 'lucide-react';
+import { Map, MapTileLayer, MapMarker, MapMarkerClusterGroup } from "@/components/ui/map"
 
 type Order = {
     id: number;
@@ -58,17 +60,22 @@ type Props = {
     logsheet: Logsheet;
     jobs_in_logsheet: JobOrder[];
     orders_in_zone: Order[];
+    job_locations: { id: number, lat: number, lng: number }[];
+    map_center: { lat: number, lng: number };
 };
 
 export default function AssignLogsheet({
     logsheet,
     jobs_in_logsheet,
     orders_in_zone,
+    job_locations,
+    map_center,
 }: Props) {
     const [orderQuery, setOrderQuery] = useState('');
     const [jobQuery] = useState('');
     const [selected, setSelected] = useState<Set<number>>(new Set());
     const [processing, setProcessing] = useState(false);
+    const [panelOpen, setPanelOpen] = useState(true);
 
     const filteredOrders = useMemo(() => {
         const q = orderQuery.trim().toLowerCase();
@@ -157,166 +164,213 @@ export default function AssignLogsheet({
                     </Button>
                 </div>
 
-                <div className="grid flex-1 grid-cols-1 gap-4 md:grid-cols-2">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Unassigned Orders</CardTitle>
-                            <CardDescription>
-                                {formatDate(logsheet.delivery_date)} · Zone{' '}
-                                {logsheet.zone} · {orders_in_zone.length} orders
-                            </CardDescription>
-                        </CardHeader>
+                <div className="flex min-h-0 flex-1 gap-4">
+                    <div className="grid flex-1 grid-cols-1 gap-4 md:grid-cols-2">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Unassigned Orders</CardTitle>
+                                <CardDescription>
+                                    {formatDate(logsheet.delivery_date)} · Zone{' '}
+                                    {logsheet.zone} · {orders_in_zone.length} orders
+                                </CardDescription>
+                            </CardHeader>
 
-                        <CardContent className="space-y-3">
-                            <Input
-                                value={orderQuery}
-                                onChange={(e) => setOrderQuery(e.target.value)}
-                                placeholder="Search DO or customer"
-                            />
+                            <CardContent className="space-y-3">
+                                <Input
+                                    value={orderQuery}
+                                    onChange={(e) => setOrderQuery(e.target.value)}
+                                    placeholder="Search DO or customer"
+                                />
 
-                            {filteredOrders.length > 0 && (
-                                <div className="flex items-center justify-between text-sm">
-                                    <label className="flex cursor-pointer items-center gap-2">
-                                        <Checkbox
-                                            checked={allFilteredSelected}
-                                            onCheckedChange={toggleAll}
-                                        />
-                                        Select all
-                                    </label>
-                                    <span className="text-muted-foreground">
-                                        {selected.size} selected
+                                {filteredOrders.length > 0 && (
+                                    <div className="flex items-center justify-between text-sm">
+                                        <label className="flex cursor-pointer items-center gap-2">
+                                            <Checkbox
+                                                checked={allFilteredSelected}
+                                                onCheckedChange={toggleAll}
+                                            />
+                                            Select all
+                                        </label>
+                                        <span className="text-muted-foreground">
+                                            {selected.size} selected
+                                        </span>
+                                    </div>
+                                )}
+
+                                <form onSubmit={submit} className="space-y-3">
+                                    <ScrollArea className="h-[400px]">
+                                        {filteredOrders.length === 0 ? (
+                                            <p className="p-6 text-center text-sm text-muted-foreground">
+                                                No orders found
+                                            </p>
+                                        ) : (
+                                            <div className="divide-y">
+                                                {filteredOrders.map((order) => {
+                                                    const isSelected = selected.has(
+                                                        order.id,
+                                                    );
+
+                                                    return (
+                                                        <label
+                                                            key={order.id}
+                                                            className={`flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/50 ${isSelected
+                                                                ? 'bg-muted/50'
+                                                                : ''
+                                                                }`}
+                                                        >
+                                                            <Checkbox
+                                                                className="mt-1"
+                                                                checked={isSelected}
+                                                                onCheckedChange={() =>
+                                                                    toggleOrder(
+                                                                        order.id,
+                                                                    )
+                                                                }
+                                                            />
+                                                            <div className="min-w-0 flex-1 space-y-0.5">
+                                                                <div className="font-mono text-xs text-muted-foreground">
+                                                                    {order.vbeln}
+                                                                </div>
+                                                                <div className="font-semibold">
+                                                                    {order.name}
+                                                                </div>
+                                                                <div className="text-xs text-muted-foreground">
+                                                                    {order.addr1}
+                                                                </div>
+                                                            </div>
+                                                        </label>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </ScrollArea>
+
+                                    <Field orientation="horizontal">
+                                        <Button
+                                            type="submit"
+                                            disabled={
+                                                processing || selected.size === 0
+                                            }
+                                        >
+                                            <Plus />
+                                            {processing
+                                                ? 'Adding...'
+                                                : `Add to Logsheet${selected.size ? ` (${selected.size})` : ''}`}
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            disabled={selected.size === 0}
+                                            onClick={() => setSelected(new Set())}
+                                        >
+                                            Cancel
+                                        </Button>
+                                    </Field>
+                                </form>
+                            </CardContent>
+                        </Card>
+
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Jobs in This Logsheet</CardTitle>
+                                <CardDescription>
+                                    {formatDate(logsheet.delivery_date)}
+                                    {logsheet.batch
+                                        ? ` · ${logsheet.batch}`
+                                        : ''} ·{' '}
+                                    {jobs_in_logsheet.length} jobs
+                                </CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-3">
+                                <div className="flex w-full min-w-32 flex-col gap-1">
+                                    <span className="text-sm">
+                                        {used.toFixed(1)} / {capacity || '–'} m³
                                     </span>
+                                    <Progress value={percent} className="w-full" />
                                 </div>
-                            )}
-
-                            <form onSubmit={submit} className="space-y-3">
-                                <ScrollArea className="h-[400px]">
-                                    {filteredOrders.length === 0 ? (
+                                <ScrollArea className="h-[430px]">
+                                    {filteredJobs.length === 0 ? (
                                         <p className="p-6 text-center text-sm text-muted-foreground">
-                                            No orders found
+                                            No jobs found
                                         </p>
                                     ) : (
                                         <div className="divide-y">
-                                            {filteredOrders.map((order) => {
-                                                const isSelected = selected.has(
-                                                    order.id,
-                                                );
-
-                                                return (
-                                                    <label
-                                                        key={order.id}
-                                                        className={`flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/50 ${
-                                                            isSelected
-                                                                ? 'bg-muted/50'
-                                                                : ''
-                                                        }`}
-                                                    >
-                                                        <Checkbox
-                                                            className="mt-1"
-                                                            checked={isSelected}
-                                                            onCheckedChange={() =>
-                                                                toggleOrder(
-                                                                    order.id,
-                                                                )
-                                                            }
-                                                        />
-                                                        <div className="min-w-0 flex-1 space-y-0.5">
-                                                            <div className="font-mono text-xs text-muted-foreground">
-                                                                {order.vbeln}
-                                                            </div>
-                                                            <div className="font-semibold">
-                                                                {order.name}
-                                                            </div>
-                                                            <div className="text-xs text-muted-foreground">
-                                                                {order.addr1}
-                                                            </div>
+                                            {filteredJobs.map((job) => (
+                                                <div
+                                                    key={job.id}
+                                                    className="px-3 py-2"
+                                                >
+                                                    <div className="min-w-0 space-y-0.5">
+                                                        <div className="font-mono text-xs text-muted-foreground">
+                                                            {job.order?.vbeln}
                                                         </div>
-                                                    </label>
-                                                );
-                                            })}
+                                                        <div className="font-semibold">
+                                                            {job.order?.name}
+                                                        </div>
+                                                        <div className="text-xs text-muted-foreground">
+                                                            {job.order?.addr1}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
                                         </div>
                                     )}
                                 </ScrollArea>
 
                                 <Field orientation="horizontal">
-                                    <Button
-                                        type="submit"
-                                        disabled={
-                                            processing || selected.size === 0
-                                        }
-                                    >
-                                        <Plus />
-                                        {processing
-                                            ? 'Adding...'
-                                            : `Add to Logsheet${selected.size ? ` (${selected.size})` : ''}`}
-                                    </Button>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        disabled={selected.size === 0}
-                                        onClick={() => setSelected(new Set())}
-                                    >
-                                        Cancel
-                                    </Button>
+                                    <Button type="button">Optimize Route</Button>
                                 </Field>
-                            </form>
-                        </CardContent>
-                    </Card>
+                            </CardContent>
+                        </Card>
+                    </div>
 
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Jobs in This Logsheet</CardTitle>
-                            <CardDescription>
-                                {formatDate(logsheet.delivery_date)}
-                                {logsheet.batch
-                                    ? ` · ${logsheet.batch}`
-                                    : ''} ·{' '}
-                                {jobs_in_logsheet.length} jobs
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent className="space-y-3">
-                            <div className="flex w-full min-w-32 flex-col gap-1">
-                                <span className="text-sm">
-                                    {used.toFixed(1)} / {capacity || '–'} m³
-                                </span>
-                                <Progress value={percent} className="w-full" />
-                            </div>
-                            <ScrollArea className="h-[430px]">
-                                {filteredJobs.length === 0 ? (
-                                    <p className="p-6 text-center text-sm text-muted-foreground">
-                                        No jobs found
-                                    </p>
-                                ) : (
-                                    <div className="divide-y">
-                                        {filteredJobs.map((job) => (
-                                            <div
-                                                key={job.id}
-                                                className="px-3 py-2"
-                                            >
-                                                <div className="min-w-0 space-y-0.5">
-                                                    <div className="font-mono text-xs text-muted-foreground">
-                                                        {job.order?.vbeln}
-                                                    </div>
-                                                    <div className="font-semibold">
-                                                        {job.order?.name}
-                                                    </div>
-                                                    <div className="text-xs text-muted-foreground">
-                                                        {job.order?.addr1}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
+                    {/* Collapsible Right Side Panel */}
+                    <aside
+                        className={cn(
+                            'hidden shrink-0 transition-[width] duration-300 ease-in-out lg:block',
+                            panelOpen ? 'w-80' : 'w-14',
+                        )}
+                    >
+                        <Card className="h-full overflow-hidden">
+                            <CardHeader
+                                className={cn(
+                                    'flex flex-row items-center',
+                                    panelOpen ? 'justify-between' : 'justify-center px-0',
                                 )}
-                            </ScrollArea>
+                            >
+                                {panelOpen && <CardTitle>Route Details</CardTitle>}
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => setPanelOpen((o) => !o)}
+                                    aria-label={panelOpen ? 'Collapse panel' : 'Expand panel'}
+                                    aria-expanded={panelOpen}
+                                >
+                                    {panelOpen ? (
+                                        <PanelRightClose className="size-4" />
+                                    ) : (
+                                        <PanelRightOpen className="size-4" />
+                                    )}
+                                </Button>
+                            </CardHeader>
 
-                            <Field orientation="horizontal">
-                                <Button type="button">Optimize Route</Button>
-                            </Field>
-                        </CardContent>
-                    </Card>
+                            {panelOpen && (
+                                <CardContent className="h-full w-full p-0">
+                                    <Map center={map_center} zoom={10} className="h-full w-full">
+                                        <MapTileLayer />
+                                        <MapMarkerClusterGroup>
+                                            {job_locations.map((v) => (
+                                                <MapMarker key={v.id} position={{ lat: v.lat, lng: v.lng }} />
+                                            ))}
+                                        </MapMarkerClusterGroup>
+                                    </Map>
+                                </CardContent>
+                            )}
+                        </Card>
+                    </aside>
                 </div>
-            </div>
+            </div >
         </>
     );
 }
