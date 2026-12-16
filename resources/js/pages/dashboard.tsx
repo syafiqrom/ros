@@ -1,5 +1,4 @@
 import { Head, Link } from '@inertiajs/react';
-import { PlaceholderPattern } from '@/components/ui/placeholder-pattern';
 import { dashboard } from '@/routes';
 import { Button } from '@/components/ui/button';
 import {
@@ -28,7 +27,12 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { Map, MapTileLayer, MapMarker, MapMarkerClusterGroup } from "@/components/ui/map"
+import {
+    Map,
+    MapTileLayer,
+    MapMarker,
+    MapMarkerClusterGroup,
+} from '@/components/ui/map';
 
 type Logsheet = {
     id: number;
@@ -51,8 +55,8 @@ type DashboardProps = {
     cancelled_job_count: number;
     need_logsheet_count: number;
     ongoing_logsheets: Logsheet[];
-    vehicle_locations: { id: number, lat: number, lng: number }[];
-    map_center: { lat: number, lng: number };
+    vehicle_locations: { id: number; lat: number; lng: number }[];
+    map_center: { lat: number; lng: number };
 };
 
 export default function Dashboard({
@@ -197,11 +201,18 @@ export default function Dashboard({
                         </Table>
                     </div>
                     <div className="relative overflow-hidden rounded-xl border">
-                        <Map center={map_center} zoom={10} className="h-full w-full">
+                        <Map
+                            center={map_center}
+                            zoom={10}
+                            className="h-full w-full"
+                        >
                             <MapTileLayer />
                             <MapMarkerClusterGroup>
                                 {vehicle_locations.map((v) => (
-                                    <MapMarker key={v.id} position={{ lat: v.lat, lng: v.lng }} />
+                                    <MapMarker
+                                        key={v.id}
+                                        position={{ lat: v.lat, lng: v.lng }}
+                                    />
                                 ))}
                             </MapMarkerClusterGroup>
                         </Map>

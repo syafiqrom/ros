@@ -41,7 +41,7 @@ const reportTabs: {
         value: 'logsheet-history',
         label: 'Logsheet history',
         url: logsheetHistory().url,
-        usesFilters: false,
+        usesFilters: true,
     },
 ];
 

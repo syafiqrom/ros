@@ -20,7 +20,12 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PanelRightClose, PanelRightOpen, Pencil, Plus } from 'lucide-react';
-import { Map, MapTileLayer, MapMarker, MapMarkerClusterGroup } from "@/components/ui/map"
+import {
+    Map,
+    MapTileLayer,
+    MapMarker,
+    MapMarkerClusterGroup,
+} from '@/components/ui/map';
 
 type Order = {
     id: number;
@@ -60,8 +65,8 @@ type Props = {
     logsheet: Logsheet;
     jobs_in_logsheet: JobOrder[];
     orders_in_zone: Order[];
-    job_locations: { id: number, lat: number, lng: number }[];
-    map_center: { lat: number, lng: number };
+    job_locations: { id: number; lat: number; lng: number }[];
+    map_center: { lat: number; lng: number };
 };
 
 export default function AssignLogsheet({
@@ -171,14 +176,17 @@ export default function AssignLogsheet({
                                 <CardTitle>Unassigned Orders</CardTitle>
                                 <CardDescription>
                                     {formatDate(logsheet.delivery_date)} · Zone{' '}
-                                    {logsheet.zone} · {orders_in_zone.length} orders
+                                    {logsheet.zone} · {orders_in_zone.length}{' '}
+                                    orders
                                 </CardDescription>
                             </CardHeader>
 
                             <CardContent className="space-y-3">
                                 <Input
                                     value={orderQuery}
-                                    onChange={(e) => setOrderQuery(e.target.value)}
+                                    onChange={(e) =>
+                                        setOrderQuery(e.target.value)
+                                    }
                                     placeholder="Search DO or customer"
                                 />
 
@@ -206,21 +214,23 @@ export default function AssignLogsheet({
                                         ) : (
                                             <div className="divide-y">
                                                 {filteredOrders.map((order) => {
-                                                    const isSelected = selected.has(
-                                                        order.id,
-                                                    );
+                                                    const isSelected =
+                                                        selected.has(order.id);
 
                                                     return (
                                                         <label
                                                             key={order.id}
-                                                            className={`flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/50 ${isSelected
-                                                                ? 'bg-muted/50'
-                                                                : ''
-                                                                }`}
+                                                            className={`flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/50 ${
+                                                                isSelected
+                                                                    ? 'bg-muted/50'
+                                                                    : ''
+                                                            }`}
                                                         >
                                                             <Checkbox
                                                                 className="mt-1"
-                                                                checked={isSelected}
+                                                                checked={
+                                                                    isSelected
+                                                                }
                                                                 onCheckedChange={() =>
                                                                     toggleOrder(
                                                                         order.id,
@@ -229,13 +239,17 @@ export default function AssignLogsheet({
                                                             />
                                                             <div className="min-w-0 flex-1 space-y-0.5">
                                                                 <div className="font-mono text-xs text-muted-foreground">
-                                                                    {order.vbeln}
+                                                                    {
+                                                                        order.vbeln
+                                                                    }
                                                                 </div>
                                                                 <div className="font-semibold">
                                                                     {order.name}
                                                                 </div>
                                                                 <div className="text-xs text-muted-foreground">
-                                                                    {order.addr1}
+                                                                    {
+                                                                        order.addr1
+                                                                    }
                                                                 </div>
                                                             </div>
                                                         </label>
@@ -249,7 +263,8 @@ export default function AssignLogsheet({
                                         <Button
                                             type="submit"
                                             disabled={
-                                                processing || selected.size === 0
+                                                processing ||
+                                                selected.size === 0
                                             }
                                         >
                                             <Plus />
@@ -261,7 +276,9 @@ export default function AssignLogsheet({
                                             type="button"
                                             variant="outline"
                                             disabled={selected.size === 0}
-                                            onClick={() => setSelected(new Set())}
+                                            onClick={() =>
+                                                setSelected(new Set())
+                                            }
                                         >
                                             Cancel
                                         </Button>
@@ -277,8 +294,8 @@ export default function AssignLogsheet({
                                     {formatDate(logsheet.delivery_date)}
                                     {logsheet.batch
                                         ? ` · ${logsheet.batch}`
-                                        : ''} ·{' '}
-                                    {jobs_in_logsheet.length} jobs
+                                        : ''}{' '}
+                                    · {jobs_in_logsheet.length} jobs
                                 </CardDescription>
                             </CardHeader>
                             <CardContent className="space-y-3">
@@ -286,7 +303,10 @@ export default function AssignLogsheet({
                                     <span className="text-sm">
                                         {used.toFixed(1)} / {capacity || '–'} m³
                                     </span>
-                                    <Progress value={percent} className="w-full" />
+                                    <Progress
+                                        value={percent}
+                                        className="w-full"
+                                    />
                                 </div>
                                 <ScrollArea className="h-[430px]">
                                     {filteredJobs.length === 0 ? (
@@ -318,7 +338,9 @@ export default function AssignLogsheet({
                                 </ScrollArea>
 
                                 <Field orientation="horizontal">
-                                    <Button type="button">Optimize Route</Button>
+                                    <Button type="button">
+                                        Optimize Route
+                                    </Button>
                                 </Field>
                             </CardContent>
                         </Card>
@@ -335,16 +357,24 @@ export default function AssignLogsheet({
                             <CardHeader
                                 className={cn(
                                     'flex flex-row items-center',
-                                    panelOpen ? 'justify-between' : 'justify-center px-0',
+                                    panelOpen
+                                        ? 'justify-between'
+                                        : 'justify-center px-0',
                                 )}
                             >
-                                {panelOpen && <CardTitle>Route Details</CardTitle>}
+                                {panelOpen && (
+                                    <CardTitle>Route Details</CardTitle>
+                                )}
                                 <Button
                                     type="button"
                                     variant="ghost"
                                     size="icon"
                                     onClick={() => setPanelOpen((o) => !o)}
-                                    aria-label={panelOpen ? 'Collapse panel' : 'Expand panel'}
+                                    aria-label={
+                                        panelOpen
+                                            ? 'Collapse panel'
+                                            : 'Expand panel'
+                                    }
                                     aria-expanded={panelOpen}
                                 >
                                     {panelOpen ? (
@@ -357,11 +387,21 @@ export default function AssignLogsheet({
 
                             {panelOpen && (
                                 <CardContent className="h-full w-full p-0">
-                                    <Map center={map_center} zoom={10} className="h-full w-full">
+                                    <Map
+                                        center={map_center}
+                                        zoom={10}
+                                        className="h-full w-full"
+                                    >
                                         <MapTileLayer />
                                         <MapMarkerClusterGroup>
                                             {job_locations.map((v) => (
-                                                <MapMarker key={v.id} position={{ lat: v.lat, lng: v.lng }} />
+                                                <MapMarker
+                                                    key={v.id}
+                                                    position={{
+                                                        lat: v.lat,
+                                                        lng: v.lng,
+                                                    }}
+                                                />
                                             ))}
                                         </MapMarkerClusterGroup>
                                     </Map>
@@ -370,7 +410,7 @@ export default function AssignLogsheet({
                         </Card>
                     </aside>
                 </div>
-            </div >
+            </div>
         </>
     );
 }
