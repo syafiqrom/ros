@@ -132,6 +132,7 @@ export const columns = columnHelper.columns([
         id: 'actions',
         header: 'Actions',
         enableHiding: false,
+        meta: { printHidden: true },
         cell: ({ row }) => {
             const logsheet = row.original;
             return (

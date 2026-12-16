@@ -303,8 +303,16 @@ class ReportController extends Controller
     // Logsheet History
     public function logsheetHistory(Request $request): Response
     {
+        $filters = $this->filters($request);
+
         $logsheets = Logsheet::query()
             ->where('status', 'completed')
+            ->whereBetween('delivery_date', [
+                $filters['from']->toDateString(),
+                $filters['to']->toDateString(),
+            ])
+            ->when($filters['vehicle'], fn ($query, $vehicleId) => $query->where('vehicle_id', $vehicleId))
+            ->when($filters['zone'], fn ($query, $zone) => $query->where('zone', $zone))
             ->with('vehicle:id,plate_number,capacity_cubic_meter')
             ->withCount([
                 'jobOrders',
@@ -315,6 +323,7 @@ class ReportController extends Controller
             ->get();
 
         return Inertia::render('reports/logsheet-history', [
+            ...$this->filterProps($filters),
             'logsheets' => $logsheets,
         ]);
     }

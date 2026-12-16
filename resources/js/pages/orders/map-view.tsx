@@ -14,16 +14,22 @@ OrdersMap.layout = {
 };
 
 export default function OrdersMap() {
-    const TORONTO_COORDINATES = [43.6532, -79.3832] satisfies LatLngExpression;
+    const KARA_DELIVERY_COORDINATES = [3.0406093, 101.2999615] satisfies LatLngExpression;
     const CLUSTER_POINTS = [
-        { position: [43.6632, -79.3832] },
-        { position: [43.6642, -79.3842] },
-        { position: [43.6622, -79.3852] },
-        { position: [43.6652, -79.3822] },
-        { position: [43.6612, -79.3812] },
-        { position: [43.6432, -79.3932] },
-        { position: [43.6442, -79.3942] },
-        { position: [43.6422, -79.3952] },
+        { position: [3.20325, 101.63809] },
+        { position: [3.427945, 101.55825] },
+        { position: [3.0966381, 101.3914884] },
+        { position: [3.0249624, 101.4796400] },
+        { position: [3.0650191, 101.4796140] },
+        { position: [3.0240840, 101.6111970] },
+        { position: [2.9856603, 101.5470875] },
+        { position: [3.0512123, 101.6205254] },
+        { position: [2.9374998, 101.8216629] },
+        { position: [3.0110989, 101.7423350] },
+        { position: [3.1500313, 101.4750852] },
+        { position: [3.0073770, 101.6157257] },
+        { position: [3.072392, 101.410973] },
+
     ] satisfies { position: LatLngExpression }[];
 
     return (
@@ -31,7 +37,7 @@ export default function OrdersMap() {
             <Head title="Map" />
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
                 <Map
-                    center={TORONTO_COORDINATES}
+                    center={KARA_DELIVERY_COORDINATES}
                     zoom={12}
                     className="h-full w-full"
                 >

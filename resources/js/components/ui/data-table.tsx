@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { cn } from 'cn';
 import { Link } from "@inertiajs/react"
 import { Plus } from "lucide-react"
 import {
@@ -136,11 +137,12 @@ export function DataTable<TData extends RowData>({
     })
 
     const pageCount = table.getPageCount()
+    const selectedCount = table.getFilteredSelectedRowModel().rows.length
     const currentPage = pagination.pageIndex
 
     return (
         <div>
-            <div className="flex items-center py-4 gap-2">
+            <div className="flex items-center py-4 gap-2 print:hidden">
                 {searchColumn && (
                     <Input
                         placeholder={searchPlaceholder ? searchPlaceholder : "Search..."}
@@ -176,7 +178,10 @@ export function DataTable<TData extends RowData>({
                                 {table.getHeaderGroups().map((headerGroup) => (
                                     <TableRow key={headerGroup.id}>
                                         {headerGroup.headers.map((header) => (
-                                            <TableHead key={header.id}>
+                                            <TableHead
+                                                key={header.id}
+                                                className={cn(header.column.id === 'actions' && 'print:hidden')}
+                                            >
                                                 {header.isPlaceholder ? null : (
                                                     <table.FlexRender header={header} />
                                                 )}
@@ -193,7 +198,10 @@ export function DataTable<TData extends RowData>({
                                             data-state={row.getIsSelected() && "selected"}
                                         >
                                             {row.getVisibleCells().map((cell) => (
-                                                <TableCell key={cell.id}>
+                                                <TableCell
+                                                    key={cell.id}
+                                                    className={cn(cell.column.id === 'actions' && 'print:hidden')}
+                                                >
                                                     <table.FlexRender cell={cell} />
                                                 </TableCell>
                                             ))}
@@ -214,10 +222,13 @@ export function DataTable<TData extends RowData>({
                     </div>
 
                     {/* Pagination */}
-                    <div className="flex items-center justify-between py-4">
+                    <div className="flex items-center justify-between py-4 print:hidden">
                         <div className="text-sm text-muted-foreground">
-                            {table.getFilteredSelectedRowModel().rows.length} of{" "}
-                            {table.getFilteredRowModel().rows.length} row(s) selected.
+                            {selectedCount > 0 && (
+                                <>
+                                    {selectedCount} of {table.getFilteredRowModel().rows.length} row(s) selected.
+                                </>
+                            )}
                         </div>
 
                         <div className="flex">
@@ -279,6 +290,6 @@ export function DataTable<TData extends RowData>({
                 </div>
                 {aside}
             </div>
-        </div>
+        </div >
     )
 }
