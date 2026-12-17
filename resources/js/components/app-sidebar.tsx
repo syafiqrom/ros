@@ -97,19 +97,20 @@ export function AppSidebar() {
     function handleFile(f: File | null) {
         setError(undefined);
         setFile(f);
-        if (!f) return;
+    }
+
+    function handleContinue() {
+        if (!file) return;
 
         router.post(
             '/orders/import/preview',
-            { file: f },
+            { file },
             {
                 forceFormData: true,
                 onStart: () => setProcessing(true),
+                onSuccess: () => setFile(null),
                 onError: (errors) => setError(errors.file),
-                onFinish: () => {
-                    setProcessing(false);
-                    setFile(null);
-                },
+                onFinish: () => setProcessing(false),
             },
         );
     }
@@ -142,9 +143,10 @@ export function AppSidebar() {
                 <NavMain sections={sections} />
                 <div className="mt-auto p-2 group-data-[collapsible=icon]:hidden">
                     <FileDropzone
-                        className="h-48 p-4"
+                        className="h-38 bg-background p-2 dark:bg-muted"
                         file={file}
                         onChange={handleFile}
+                        onContinue={handleContinue}
                         error={error}
                         processing={processing}
                     />
