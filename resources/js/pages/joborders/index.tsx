@@ -95,6 +95,15 @@ export default function JobOrderPage({ joborders }: { joborders: JobOrder[] }) {
         return result;
     }, [matchingJobOrders]);
 
+    const statusItems = React.useMemo<Option[]>(
+        () =>
+            STATUS_TABS.map((tab) => ({
+                label: `${tab.label} (${counts[tab.value]})`,
+                value: tab.value,
+            })),
+        [counts],
+    );
+
     const filteredJobOrders = React.useMemo(
         () =>
             status === 'all'
@@ -121,21 +130,29 @@ export default function JobOrderPage({ joborders }: { joborders: JobOrder[] }) {
                     searchPlaceholder="Search DO number"
                     filters={
                         <>
-                            <Tabs value={status} onValueChange={setStatus}>
-                                <TabsList>
-                                    {STATUS_TABS.map((tab) => (
-                                        <TabsTrigger
-                                            key={tab.value}
-                                            value={tab.value}
-                                        >
-                                            {tab.label}
-                                            <span className="ml-1 text-muted-foreground">
-                                                ({counts[tab.value]})
-                                            </span>
-                                        </TabsTrigger>
-                                    ))}
-                                </TabsList>
-                            </Tabs>
+                            <Select
+                                items={statusItems}
+                                value={status}
+                                onValueChange={(value) =>
+                                    setStatus(value ?? 'all')
+                                }
+                            >
+                                <SelectTrigger className="w-40">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectGroup>
+                                        {statusItems.map((item) => (
+                                            <SelectItem
+                                                key={item.label}
+                                                value={item.value}
+                                            >
+                                                {item.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
 
                             <Tabs value={batch} onValueChange={setBatch}>
                                 <TabsList>

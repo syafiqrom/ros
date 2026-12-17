@@ -1,4 +1,4 @@
-import { AlertCircle, FileSpreadsheet } from 'lucide-react';
+import { AlertCircle, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 type Props = {
     file: File | null;
     onChange: (file: File | null) => void;
+    onContinue: () => void;
     error?: string;
     processing?: boolean;
     className?: string;
@@ -21,6 +22,7 @@ function formatSize(bytes: number) {
 export function FileDropzone({
     file,
     onChange,
+    onContinue,
     error,
     processing = false,
     className,
@@ -53,14 +55,12 @@ export function FileDropzone({
                         onChange(e.dataTransfer.files?.[0] ?? null);
                 }}
                 className={cn(
-                    'flex h-60 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed bg-muted/40 p-6 text-center',
+                    'flex h-60 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed bg-muted/40 p-2 text-center',
                     dragging && 'border-primary bg-muted',
                     className,
                 )}
             >
-                <div className="flex size-12 items-center justify-center rounded-full bg-background">
-                    <FileSpreadsheet className="size-6" />
-                </div>
+                <Upload className="size-5" />
 
                 {file ? (
                     <>
@@ -68,19 +68,38 @@ export function FileDropzone({
                             {file.name}
                         </div>
                         <div className="text-sm text-muted-foreground">
-                            {processing
-                                ? 'Reading file…'
-                                : formatSize(file.size)}
+                            {formatSize(file.size)}
+                        </div>
+                        <div className="flex gap-2">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={processing}
+                                onClick={() => onChange(null)}
+                            >
+                                Remove
+                            </Button>
+                            <Button
+                                size="sm"
+                                disabled={processing}
+                                onClick={onContinue}
+                            >
+                                {processing ? 'Reading file…' : 'Continue'}
+                            </Button>
                         </div>
                     </>
                 ) : (
                     <>
-                        <div className="font-medium">Upload DO Excel File</div>
+                        <div className="text-sm font-medium">
+                            Upload DO Excel File
+                        </div>
                         <div className="text-sm text-muted-foreground">
                             .xlsx or .xls, up to 10 MB
                         </div>
                         <Button
                             variant="outline"
+                            size="sm"
+                            className="w-full"
                             onClick={() => inputRef.current?.click()}
                         >
                             Browse files
