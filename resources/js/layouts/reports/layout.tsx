@@ -1,7 +1,11 @@
 import { router, usePage } from '@inertiajs/react';
 import { Printer } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
-import { filterQuery, ReportFilters } from '@/components/report-filters';
+import {
+    filterQuery,
+    formatRange,
+    ReportFilters,
+} from '@/components/report-filters';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
@@ -12,7 +16,6 @@ import {
     logsheetHistory,
 } from '@/routes/reports';
 import type { ReportFilterOptions } from '@/types';
-
 const reportTabs: {
     value: string;
     label: string;
@@ -54,6 +57,17 @@ export default function ReportsLayout({ children }: PropsWithChildren) {
     const activeTab =
         reportTabs.find((tab) => tab.url === currentUrl)?.value ?? null;
 
+    // One-line summary of the filters, shown only on paper
+    const printSummary = filters
+        ? [
+              reportTabs.find((t) => t.value === activeTab)?.label,
+              formatRange(filters),
+              vehicles?.find((v) => String(v.id) === String(filters.vehicle))
+                  ?.plate_number ?? 'All trucks',
+              filters.zone ?? 'All zones',
+          ].join(' · ')
+        : null;
+
     function openTab(value: string) {
         const tab = reportTabs.find((t) => t.value === value);
 
@@ -76,15 +90,24 @@ export default function ReportsLayout({ children }: PropsWithChildren) {
                     <p className="text-sm text-muted-foreground">
                         Based on finished jobs (delivered, failed or cancelled).
                     </p>
+                    {printSummary && (
+                        <p className="hidden text-sm font-medium print:block">
+                            {printSummary}
+                        </p>
+                    )}
                 </div>
-                <Button variant="outline" onClick={() => window.print()}>
+                <Button
+                    variant="outline"
+                    onClick={() => window.print()}
+                    className="print:hidden"
+                >
                     <Printer />
                     Print
                 </Button>
             </div>
 
             {/* Tabs + filters */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
                 <Tabs
                     value={activeTab}
                     onValueChange={(value) => openTab(String(value))}

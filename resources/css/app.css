@@ -224,3 +224,40 @@
     --color-invert: var(--invert);
     --color-invert-foreground: var(--invert-foreground);
 }
+
+@media print {
+    @page {
+        size: A4 landscape;
+        margin: 12mm;
+    }
+
+    [data-slot='sidebar'] {
+        display: none !important;
+    }
+
+    [data-slot='sidebar-inset'] {
+        margin: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+
+    * {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    [data-slot='chart'],
+    tr {
+        break-inside: avoid;
+    }
+
+    .recharts-responsive-container > div,
+    .recharts-wrapper {
+        width: 100% !important;
+    }
+
+    [data-slot='table-container'],
+    :has(> [data-slot='table-container']) {
+        overflow: visible !important;
+    }
+}

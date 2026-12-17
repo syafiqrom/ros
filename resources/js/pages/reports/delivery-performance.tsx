@@ -1,20 +1,10 @@
 import { Head } from '@inertiajs/react';
 import { format, parseISO } from 'date-fns';
-import {
-    Ban,
-    CircleCheck,
-    ClipboardList,
-    ListChecks,
-    Maximize2,
-    Minimize2,
-} from 'lucide-react';
-import { useState } from 'react';
+import { Ban, CircleCheck, ClipboardList, ListChecks } from 'lucide-react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { formatRange } from '@/components/report-filters';
-import { Button } from '@/components/ui/button';
 import {
     Card,
-    CardAction,
     CardContent,
     CardDescription,
     CardHeader,
@@ -63,8 +53,6 @@ export default function DeliveryPerformance({
     perDay,
     perTruck,
 }: DeliveryPerformanceProps) {
-    const [chartExpanded, setChartExpanded] = useState(false);
-
     const completed = totals.delivered + totals.failed;
     const allDrops = completed + totals.cancelled;
     const successRate =
@@ -102,7 +90,7 @@ export default function DeliveryPerformance({
             <Head title="Delivery performance" />
 
             {/* KPI cards */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
                 <StatCard
                     label="Jobs completed"
                     value={completed.toLocaleString()}
@@ -129,38 +117,12 @@ export default function DeliveryPerformance({
                 />
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-5">
+            <div className="grid gap-4">
                 {/* Deliveries per day */}
-                <Card
-                    className={
-                        chartExpanded ? 'lg:col-span-5' : 'lg:col-span-2'
-                    }
-                >
+                <Card>
                     <CardHeader>
                         <CardTitle>Deliveries per day</CardTitle>
                         <CardDescription>Working days only</CardDescription>
-                        <CardAction>
-                            <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label={
-                                    chartExpanded
-                                        ? 'Shrink chart'
-                                        : 'Expand chart'
-                                }
-                                title={
-                                    chartExpanded
-                                        ? 'Shrink chart'
-                                        : 'Expand chart'
-                                }
-                                onClick={() =>
-                                    setChartExpanded((expanded) => !expanded)
-                                }
-                                className="hidden lg:inline-flex"
-                            >
-                                {chartExpanded ? <Minimize2 /> : <Maximize2 />}
-                            </Button>
-                        </CardAction>
                     </CardHeader>
                     <CardContent className="flex flex-1 flex-col">
                         {hasDayData ? (
@@ -241,11 +203,7 @@ export default function DeliveryPerformance({
                 </Card>
 
                 {/* Performance by truck */}
-                <Card
-                    className={
-                        chartExpanded ? 'lg:col-span-5' : 'lg:col-span-3'
-                    }
-                >
+                <Card>
                     <CardHeader>
                         <CardTitle>Performance by truck</CardTitle>
                         <CardDescription>

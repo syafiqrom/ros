@@ -1,16 +1,7 @@
 import { Head } from '@inertiajs/react';
-import {
-    CircleAlert,
-    CircleX,
-    Maximize2,
-    Minimize2,
-    Percent,
-    Search,
-    Users,
-} from 'lucide-react';
+import { CircleAlert, CircleX, Percent, Search, Users } from 'lucide-react';
 import { StatCard } from '@/components/stat-card';
 import { Bar, BarChart, LabelList, XAxis, YAxis } from 'recharts';
-import { Button } from '@/components/ui/button';
 import type { LabelProps } from 'recharts';
 import {
     Card,
@@ -53,7 +44,6 @@ export default function FailedDeliveries({
     repeatCustomers,
     failedJobs,
 }: FailedDeliveriesProps) {
-    const [chartExpanded, setChartExpanded] = useState(false);
     const failureRate =
         totals.completed > 0 ? (totals.failed / totals.completed) * 100 : null;
 
@@ -85,7 +75,7 @@ export default function FailedDeliveries({
             <Head title="Failed deliveries" />
 
             {/* KPI cards */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
                 <StatCard
                     label="Failed DOs"
                     value={totals.failed.toLocaleString()}
@@ -116,40 +106,14 @@ export default function FailedDeliveries({
                 />
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-5">
+            <div className="grid gap-4">
                 {/* Failures by reason */}
-                <Card
-                    className={
-                        chartExpanded ? 'lg:col-span-5' : 'lg:col-span-2'
-                    }
-                >
+                <Card>
                     <CardHeader>
                         <CardTitle>Failures by reason</CardTitle>
                         <CardDescription>
                             Driver-selected reason
                         </CardDescription>
-                        <CardAction>
-                            <Button
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label={
-                                    chartExpanded
-                                        ? 'Shrink chart'
-                                        : 'Expand chart'
-                                }
-                                title={
-                                    chartExpanded
-                                        ? 'Shrink chart'
-                                        : 'Expand chart'
-                                }
-                                onClick={() =>
-                                    setChartExpanded((expanded) => !expanded)
-                                }
-                                className="hidden lg:inline-flex"
-                            >
-                                {chartExpanded ? <Minimize2 /> : <Maximize2 />}
-                            </Button>
-                        </CardAction>
                     </CardHeader>
                     <CardContent>
                         <ChartContainer
@@ -195,11 +159,7 @@ export default function FailedDeliveries({
                 </Card>
 
                 {/* Failed DOs */}
-                <Card
-                    className={
-                        chartExpanded ? 'lg:col-span-5' : 'lg:col-span-3'
-                    }
-                >
+                <Card>
                     <CardHeader>
                         <CardTitle>Failed DOs</CardTitle>
                         <CardDescription>

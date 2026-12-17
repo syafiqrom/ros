@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { flushSync } from "react-dom"
 import { cn } from 'cn';
 import { Link } from "@inertiajs/react"
 import { Plus } from "lucide-react"
@@ -124,6 +125,22 @@ export function DataTable<TData extends RowData>({
         pageSize: 10,
     })
 
+    // When printing, show every row instead of one page
+    const [printing, setPrinting] = React.useState(false)
+
+    React.useEffect(() => {
+        const showAll = () => flushSync(() => setPrinting(true))
+        const showPages = () => setPrinting(false)
+
+        window.addEventListener("beforeprint", showAll)
+        window.addEventListener("afterprint", showPages)
+
+        return () => {
+            window.removeEventListener("beforeprint", showAll)
+            window.removeEventListener("afterprint", showPages)
+        }
+    }, [])
+
     const table = useTable({
         features,
         data,
@@ -133,7 +150,15 @@ export function DataTable<TData extends RowData>({
         onColumnVisibilityChange: setColumnVisibility,
         onRowSelectionChange: setRowSelection,
         onPaginationChange: setPagination,
-        state: { sorting, columnFilters, columnVisibility, rowSelection, pagination },
+        state: {
+            sorting,
+            columnFilters,
+            columnVisibility,
+            rowSelection,
+            pagination: printing
+                ? { pageIndex: 0, pageSize: Math.max(data.length, 1) }
+                : pagination,
+        },
     })
 
     const pageCount = table.getPageCount()

@@ -83,7 +83,7 @@ export default function TruckUtilisation({
             <Head title="Truck utilisation" />
 
             {/* KPI cards */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4">
                 <StatCard
                     label="Avg load used"
                     value={formatPercent(totals.load)}
