@@ -1,4 +1,5 @@
-import { usePage, Link } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import {
     ChartColumn,
     ClipboardList,
@@ -22,6 +23,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { FileDropzone } from '@/components/file-dropzone';
 import { dashboard } from '@/routes';
 import { index as vehicles } from '@/routes/vehicles';
 import { index as users } from '@/routes/users';
@@ -88,6 +90,30 @@ export function AppSidebar() {
     const { auth } = usePage().props;
     const isManager = auth.user.role === 'manager';
 
+    const [file, setFile] = useState<File | null>(null);
+    const [processing, setProcessing] = useState(false);
+    const [error, setError] = useState<string>();
+
+    function handleFile(f: File | null) {
+        setError(undefined);
+        setFile(f);
+        if (!f) return;
+
+        router.post(
+            '/orders/import/preview',
+            { file: f },
+            {
+                forceFormData: true,
+                onStart: () => setProcessing(true),
+                onError: (errors) => setError(errors.file),
+                onFinish: () => {
+                    setProcessing(false);
+                    setFile(null);
+                },
+            },
+        );
+    }
+
     const sections = navSections
         .map((section) => ({
             ...section,
@@ -114,6 +140,15 @@ export function AppSidebar() {
 
             <SidebarContent>
                 <NavMain sections={sections} />
+                <div className="mt-auto p-2 group-data-[collapsible=icon]:hidden">
+                    <FileDropzone
+                        className="h-48 p-4"
+                        file={file}
+                        onChange={handleFile}
+                        error={error}
+                        processing={processing}
+                    />
+                </div>
             </SidebarContent>
 
             <SidebarFooter>
