@@ -371,7 +371,6 @@ DeliveryPerformance.layout = {
     ],
 };
 
-
 // Deliveries per day as numbers (the chart's "Table" view)
 function DayTable({ rows }: { rows: DeliveryPerformanceProps['perDay'] }) {
     const sum = rows.reduce(
