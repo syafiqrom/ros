@@ -80,8 +80,11 @@ Route::middleware(['auth'])->group(function () {
         ->group(function () {
             Route::redirect('/', '/reports/delivery-performance')->name('index');
             Route::get('delivery-performance', [ReportController::class, 'deliveryPerformance'])->name('delivery-performance');
+            Route::get('delivery-performance/export', [ReportController::class, 'deliveryPerformanceExport'])->name('delivery-performance-export');
             Route::get('failed-deliveries', [ReportController::class, 'failedDeliveries'])->name('failed-deliveries');
+            Route::get('failed-deliveries/export', [ReportController::class, 'failedDeliveriesExport'])->name('failed-deliveries-export');
             Route::get('truck-utilisation', [ReportController::class, 'truckUtilisation'])->name('truck-utilisation');
+            Route::get('truck-utilisation/export', [ReportController::class, 'truckUtilisationExport'])->name('truck-utilisation-export');
             Route::get('logsheet-history', [ReportController::class, 'logsheetHistory'])->name('logsheet-history');
         });
 });

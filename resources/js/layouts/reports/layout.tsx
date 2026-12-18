@@ -1,18 +1,21 @@
 import { router, usePage } from '@inertiajs/react';
-import { Printer } from 'lucide-react';
+import { Download, Printer } from 'lucide-react';
 import type { PropsWithChildren } from 'react';
 import {
     filterQuery,
     formatRange,
     ReportFilters,
 } from '@/components/report-filters';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import {
     deliveryPerformance,
+    deliveryPerformanceExport,
     failedDeliveries,
+    failedDeliveriesExport,
     truckUtilisation,
+    truckUtilisationExport,
     logsheetHistory,
 } from '@/routes/reports';
 import type { ReportFilterOptions } from '@/types';
@@ -21,30 +24,39 @@ const reportTabs: {
     label: string;
     url: string | null;
     usesFilters: boolean;
+    exportRoute:
+        | typeof deliveryPerformanceExport
+        | typeof failedDeliveriesExport
+        | typeof truckUtilisationExport
+        | null;
 }[] = [
     {
         value: 'delivery-performance',
         label: 'Delivery performance',
         url: deliveryPerformance().url,
         usesFilters: true,
+        exportRoute: deliveryPerformanceExport,
     },
     {
         value: 'failed-deliveries',
         label: 'Failed deliveries',
         url: failedDeliveries().url,
         usesFilters: true,
+        exportRoute: failedDeliveriesExport,
     },
     {
         value: 'truck-utilisation',
         label: 'Truck utilisation',
         url: truckUtilisation().url,
         usesFilters: true,
+        exportRoute: truckUtilisationExport,
     },
     {
         value: 'logsheet-history',
         label: 'Logsheet history',
         url: logsheetHistory().url,
         usesFilters: true,
+        exportRoute: null,
     },
 ];
 
@@ -67,6 +79,15 @@ export default function ReportsLayout({ children }: PropsWithChildren) {
               filters.zone ?? 'All zones',
           ].join(' · ')
         : null;
+
+    // Same filters as the page, so the file matches what's on screen
+    const exportRoute = reportTabs.find(
+        (t) => t.value === activeTab,
+    )?.exportRoute;
+    const exportUrl =
+        exportRoute && filters
+            ? exportRoute({ query: filterQuery(filters) }).url
+            : null;
 
     function openTab(value: string) {
         const tab = reportTabs.find((t) => t.value === value);
@@ -96,14 +117,21 @@ export default function ReportsLayout({ children }: PropsWithChildren) {
                         </p>
                     )}
                 </div>
-                <Button
-                    variant="outline"
-                    onClick={() => window.print()}
-                    className="print:hidden"
-                >
-                    <Printer />
-                    Print
-                </Button>
+                <div className="flex gap-2 print:hidden">
+                    {exportUrl && (
+                        <a
+                            href={exportUrl}
+                            className={buttonVariants({ variant: 'outline' })}
+                        >
+                            <Download />
+                            Export
+                        </a>
+                    )}
+                    <Button variant="outline" onClick={() => window.print()}>
+                        <Printer />
+                        Print
+                    </Button>
+                </div>
             </div>
 
             {/* Tabs + filters */}

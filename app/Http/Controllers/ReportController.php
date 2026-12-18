@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\DeliveryPerformanceExport;
+use App\Exports\FailedDeliveriesExport;
+use App\Exports\TruckUtilisationExport;
 use App\Models\Logsheet;
 use App\Models\Setting;
 use App\Models\Vehicle;
@@ -12,6 +15,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ReportController extends Controller
 {
@@ -27,6 +32,33 @@ class ReportController extends Controller
     {
         $filters = $this->filters($request);
 
+        return Inertia::render('reports/delivery-performance', [
+            ...$this->filterProps($filters),
+            ...$this->deliveryPerformanceData($filters),
+        ]);
+    }
+
+    public function deliveryPerformanceExport(Request $request): BinaryFileResponse
+    {
+        $filters = $this->filters($request);
+
+        return Excel::download(
+            new DeliveryPerformanceExport(
+                $this->exportFilters('Delivery performance', $filters),
+                $this->deliveryPerformanceData($filters),
+            ),
+            $this->exportFileName('delivery-performance', $filters),
+        );
+    }
+
+    /**
+     * Delivery performance numbers, shared by the page and the Excel export.
+     *
+     * @param  array{from: CarbonImmutable, to: CarbonImmutable, vehicle: int|string|null, zone: string|null}  $filters
+     * @return array<string, mixed>
+     */
+    private function deliveryPerformanceData(array $filters): array
+    {
         $base = $this->filteredJobs($filters)
             ->whereIn('job_orders.status', self::FINISHED);
 
@@ -71,21 +103,47 @@ class ReportController extends Controller
                 'afternoon' => (int) $row->afternoon,
             ]);
 
-        return Inertia::render('reports/delivery-performance', [
-            ...$this->filterProps($filters),
+        return [
             'totals' => [
                 ...$this->counts($totals),
                 'logsheets' => (int) $totals->logsheets,
             ],
             'perDay' => $perDay,
             'perTruck' => $perTruck,
-        ]);
+        ];
     }
 
     public function failedDeliveries(Request $request): Response
     {
         $filters = $this->filters($request);
 
+        return Inertia::render('reports/failed-deliveries', [
+            ...$this->filterProps($filters),
+            ...$this->failedDeliveriesData($filters),
+        ]);
+    }
+
+    public function failedDeliveriesExport(Request $request): BinaryFileResponse
+    {
+        $filters = $this->filters($request);
+
+        return Excel::download(
+            new FailedDeliveriesExport(
+                $this->exportFilters('Failed deliveries', $filters),
+                $this->failedDeliveriesData($filters),
+            ),
+            $this->exportFileName('failed-deliveries', $filters),
+        );
+    }
+
+    /**
+     * Failed Deliveries numbers, shared by the page and the Excel export.
+     *
+     * @param  array{from: CarbonImmutable, to: CarbonImmutable, vehicle: int|string|null, zone: string|null}  $filters
+     * @return array<string, mixed>
+     */
+    private function failedDeliveriesData(array $filters): array
+    {
         // delivered + failed, for failure rate
         $completed = $this->filteredJobs($filters)
             ->whereIn('job_orders.status', ['delivered', 'failed'])
@@ -148,8 +206,7 @@ class ReportController extends Controller
                 'truck' => $row->plate_number,
             ]);
 
-        return Inertia::render('reports/failed-deliveries', [
-            ...$this->filterProps($filters),
+        return [
             'totals' => [
                 'failed' => $byReason->sum('count'),
                 'completed' => $completed,
@@ -157,13 +214,40 @@ class ReportController extends Controller
             'byReason' => $byReason,
             'repeatCustomers' => $repeatCustomers,
             'failedJobs' => $failedJobs,
-        ]);
+        ];
     }
 
     public function truckUtilisation(Request $request): Response
     {
         $filters = $this->filters($request);
 
+        return Inertia::render('reports/truck-utilisation', [
+            ...$this->filterProps($filters),
+            ...$this->truckUtilisationData($filters),
+        ]);
+    }
+
+    public function truckUtilisationExport(Request $request): BinaryFileResponse
+    {
+        $filters = $this->filters($request);
+
+        return Excel::download(
+            new TruckUtilisationExport(
+                $this->exportFilters('Truck utilisation', $filters),
+                $this->truckUtilisationData($filters),
+            ),
+            $this->exportFileName('truck-utilisation', $filters),
+        );
+    }
+
+    /**
+     * Truck Utilisation numbers, shared by the page and the Excel export.
+     *
+     * @param  array{from: CarbonImmutable, to: CarbonImmutable, vehicle: int|string|null, zone: string|null}  $filters
+     * @return array<string, mixed>
+     */
+    private function truckUtilisationData(array $filters): array
+    {
         $perLogsheet = $this->filteredJobs($filters)
             ->where('logsheets.status', '!=', 'draft')
             ->selectRaw('logsheets.id, logsheets.vehicle_id, logsheets.batch, logsheets.delivery_date, SUM(job_orders.volume) AS volume, '
@@ -206,8 +290,7 @@ class ReportController extends Controller
 
         $logsheets = $perTruck->sum('logsheets');
 
-        return Inertia::render('reports/truck-utilisation', [
-            ...$this->filterProps($filters),
+        return [
             'totals' => [
                 'logsheets' => $logsheets,
                 'trucksUsed' => $perTruck->count(),
@@ -220,7 +303,7 @@ class ReportController extends Controller
                 'overCapacity' => $perTruck->sum('over_capacity'),
             ],
             'perTruck' => $perTruck,
-        ]);
+        ];
     }
 
     /**
@@ -286,6 +369,38 @@ class ReportController extends Controller
             'zones' => Logsheet::query()->distinct()->orderBy('zone')->pluck('zone'),
             'maxDays' => self::MAX_DAYS,
         ];
+    }
+
+    /**
+     * "Label, value" lines describing the filters, for the Summary sheet of an export.
+     *
+     * @param  array{from: CarbonImmutable, to: CarbonImmutable, vehicle: int|string|null, zone: string|null}  $filters
+     * @return array<int, array{0: string, 1: string}>
+     */
+    private function exportFilters(string $report, array $filters): array
+    {
+        $truck = $filters['vehicle']
+            ? (string) Vehicle::query()->whereKey($filters['vehicle'])->value('plate_number')
+            : 'All trucks';
+
+        return [
+            ['Report', $report],
+            ['From', $filters['from']->format('j M Y')],
+            ['To', $filters['to']->format('j M Y')],
+            ['Truck', $truck],
+            ['Zone', $filters['zone'] ?? 'All zones'],
+            ['Exported at', now()->format('j M Y, g:i A')],
+        ];
+    }
+
+    /**
+     * e.g. delivery-performance_2026-12-01_2026-12-17.xlsx
+     *
+     * @param  array{from: CarbonImmutable, to: CarbonImmutable, vehicle: int|string|null, zone: string|null}  $filters
+     */
+    private function exportFileName(string $report, array $filters): string
+    {
+        return sprintf('%s_%s_%s.xlsx', $report, $filters['from']->toDateString(), $filters['to']->toDateString());
     }
 
     /**
