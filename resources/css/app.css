@@ -260,4 +260,21 @@
     :has(> [data-slot='table-container']) {
         overflow: visible !important;
     }
+
+    [data-slot='card-content'] {
+        display: block !important;
+    }
+
+    [data-slot='card'] {
+        display: block !important;
+        overflow: visible !important;
+    }
+
+    [data-slot='card'] > * + * {
+        margin-top: var(--card-spacing);
+    }
+
+    tfoot {
+        display: table-row-group !important;
+    }
 }

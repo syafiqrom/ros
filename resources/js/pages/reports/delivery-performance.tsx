@@ -1,10 +1,19 @@
 import { Head } from '@inertiajs/react';
 import { format, parseISO } from 'date-fns';
-import { Ban, CircleCheck, ClipboardList, ListChecks } from 'lucide-react';
+import {
+    Ban,
+    ChartColumnStacked,
+    CircleCheck,
+    ClipboardList,
+    ListChecks,
+    TableIcon,
+} from 'lucide-react';
+import { useState } from 'react';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { formatRange } from '@/components/report-filters';
 import {
     Card,
+    CardAction,
     CardContent,
     CardDescription,
     CardHeader,
@@ -29,6 +38,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { deliveryPerformance } from '@/routes/reports';
 import type { DeliveryPerformanceProps } from './types';
 
@@ -53,6 +63,7 @@ export default function DeliveryPerformance({
     perDay,
     perTruck,
 }: DeliveryPerformanceProps) {
+    const [dayView, setDayView] = useState<'chart' | 'table'>('chart');
     const completed = totals.delivered + totals.failed;
     const allDrops = completed + totals.cancelled;
     const successRate =
@@ -123,9 +134,41 @@ export default function DeliveryPerformance({
                     <CardHeader>
                         <CardTitle>Deliveries per day</CardTitle>
                         <CardDescription>Working days only</CardDescription>
+                        <CardAction className="print:hidden">
+                            <ToggleGroup
+                                variant="outline"
+                                size="sm"
+                                value={[dayView]}
+                                onValueChange={(values) => {
+                                    const view = values[0];
+
+                                    // Ignore clicks that turn the selected button off
+                                    if (view === 'chart' || view === 'table') {
+                                        setDayView(view);
+                                    }
+                                }}
+                            >
+                                <ToggleGroupItem
+                                    value="chart"
+                                    aria-label="Show as chart"
+                                    title="Chart"
+                                >
+                                    <ChartColumnStacked />
+                                </ToggleGroupItem>
+                                <ToggleGroupItem
+                                    value="table"
+                                    aria-label="Show as table"
+                                    title="Table"
+                                >
+                                    <TableIcon />
+                                </ToggleGroupItem>
+                            </ToggleGroup>
+                        </CardAction>
                     </CardHeader>
                     <CardContent className="flex flex-1 flex-col">
-                        {hasDayData ? (
+                        {hasDayData && dayView === 'table' ? (
+                            <DayTable rows={perDay} />
+                        ) : hasDayData ? (
                             <ChartContainer
                                 config={chartConfig}
                                 className="aspect-auto min-h-72 w-full flex-1"
@@ -327,3 +370,85 @@ DeliveryPerformance.layout = {
         { title: 'Delivery performance', href: deliveryPerformance() },
     ],
 };
+
+
+// Deliveries per day as numbers (the chart's "Table" view)
+function DayTable({ rows }: { rows: DeliveryPerformanceProps['perDay'] }) {
+    const sum = rows.reduce(
+        (total, day) => ({
+            delivered: total.delivered + day.delivered,
+            failed: total.failed + day.failed,
+            cancelled: total.cancelled + day.cancelled,
+        }),
+        { delivered: 0, failed: 0, cancelled: 0 },
+    );
+
+    // Same rule as the KPI: delivered out of delivered + failed
+    const success = (delivered: number, failed: number) =>
+        delivered + failed > 0
+            ? (delivered / (delivered + failed)) * 100
+            : null;
+
+    return (
+        <div className="overflow-hidden rounded-md border">
+            <Table className="tabular-nums">
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Date</TableHead>
+                        <TableHead className="text-right">Jobs</TableHead>
+                        <TableHead className="text-right">Delivered</TableHead>
+                        <TableHead className="text-right">Failed</TableHead>
+                        <TableHead className="text-right">Success</TableHead>
+                        <TableHead className="text-right">Cancelled</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {rows.map((day) => (
+                        <TableRow key={day.date}>
+                            <TableCell>
+                                {format(parseISO(day.date), 'EEE, d MMM')}
+                            </TableCell>
+                            <TableCell className="text-right">
+                                {day.delivered + day.failed}
+                            </TableCell>
+                            <TableCell className="text-right">
+                                {day.delivered}
+                            </TableCell>
+                            <TableCell className="text-right">
+                                {day.failed}
+                            </TableCell>
+                            <TableCell className="text-right">
+                                {formatPercent(
+                                    success(day.delivered, day.failed),
+                                )}
+                            </TableCell>
+                            <TableCell className="text-right">
+                                {day.cancelled}
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+                <TableFooter>
+                    <TableRow className="font-semibold">
+                        <TableCell>Total</TableCell>
+                        <TableCell className="text-right">
+                            {(sum.delivered + sum.failed).toLocaleString()}
+                        </TableCell>
+                        <TableCell className="text-right">
+                            {sum.delivered.toLocaleString()}
+                        </TableCell>
+                        <TableCell className="text-right">
+                            {sum.failed.toLocaleString()}
+                        </TableCell>
+                        <TableCell className="text-right">
+                            {formatPercent(success(sum.delivered, sum.failed))}
+                        </TableCell>
+                        <TableCell className="text-right">
+                            {sum.cancelled.toLocaleString()}
+                        </TableCell>
+                    </TableRow>
+                </TableFooter>
+            </Table>
+        </div>
+    );
+}
