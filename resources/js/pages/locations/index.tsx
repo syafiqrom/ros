@@ -88,7 +88,6 @@ export default function LocationsPage({
     const counts = React.useMemo(() => {
         const result: Record<PinsStatus, number> = {
             needs_review: 0,
-            auto_placed: 0,
             verified: 0,
         };
         for (const location of matchingLocations) {
@@ -215,9 +214,8 @@ export default function LocationsPage({
                         </>
                     }
                     aside={
-                        <div className="flex min-h-[400px] items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground lg:w-[30%]">
-                            Map with verified, auto-placed, and needs-review
-                            pins
+                        <div className="flex min-h-100 items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground lg:w-[30%]">
+                            Map with verified and needs-review pins
                         </div>
                     }
                 />

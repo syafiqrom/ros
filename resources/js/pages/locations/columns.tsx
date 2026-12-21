@@ -26,13 +26,11 @@ export type Location = {
     phone2: string | null;
     import_id: string | null;
 };
-export type PinsStatus = 'verified' | 'auto_placed' | 'needs_review';
+export type PinsStatus = 'verified' | 'needs_review';
 
+// only a person can verify a pin; anything else still needs review
 export function getPinStatus(location: Location): PinsStatus {
-    if (location.latitude === null || location.longitude === null) {
-        return 'needs_review';
-    }
-    return location.verified_at ? 'verified' : 'auto_placed';
+    return location.verified_at ? 'verified' : 'needs_review';
 }
 
 export function needsContact(location: Location): boolean {
@@ -46,15 +44,10 @@ export const pinStatusBadge: Record<
     { label: string; variant: BadgeVariant }
 > = {
     verified: { label: 'Verified', variant: 'success-light' },
-    auto_placed: { label: 'Auto-placed', variant: 'info-light' },
     needs_review: { label: 'Needs Review', variant: 'warning-light' },
 };
 
-export const PIN_STATUSES: PinsStatus[] = [
-    'needs_review',
-    'auto_placed',
-    'verified',
-];
+export const PIN_STATUSES: PinsStatus[] = ['needs_review', 'verified'];
 
 const columnHelper = createColumnHelper<DataTableFeatures, Location>();
 
