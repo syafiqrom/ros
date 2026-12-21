@@ -49,13 +49,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('joborders/create', [JobOrderController::class, 'create'])->name('joborders.create');
     Route::get('joborders/{joborder}', [JobOrderController::class, 'show'])->name('joborders.show');
 
-    Route::post('joborders/{joborder}/attachments', [JobOrderAttachmentController::class, 'store'])
-        ->name('joborders.attachments.store');
     Route::get('joborders/{joborder}/attachments/{attachment}', [JobOrderAttachmentController::class, 'show'])
         ->name('joborders.attachments.show')
-        ->scopeBindings();
-    Route::delete('joborders/{joborder}/attachments/{attachment}', [JobOrderAttachmentController::class, 'destroy'])
-        ->name('joborders.attachments.destroy')
         ->scopeBindings();
 
     Route::middleware('can:manage-settings')

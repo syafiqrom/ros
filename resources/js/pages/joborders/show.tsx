@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 import * as React from 'react';
 import { format, parseISO } from 'date-fns';
 import {
@@ -9,43 +9,20 @@ import {
     FileText,
     Play,
     Upload,
-    X,
     type LucideIcon,
 } from 'lucide-react';
 import { Badge } from '@/components/reui/badge';
 import { Button } from '@/components/ui/button';
-import {
-    Card,
-    CardAction,
-    CardContent,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
     Attachment,
-    AttachmentAction,
-    AttachmentActions,
     AttachmentContent,
     AttachmentDescription,
     AttachmentMedia,
     AttachmentTitle,
     AttachmentTrigger,
 } from '@/components/ui/attachment';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import {
-    destroy as destroyAttachment,
-    show as showAttachment,
-    store as storeAttachment,
-} from '@/routes/joborders/attachments';
+import { show as showAttachment } from '@/routes/joborders/attachments';
 import {
     formatTime,
     jobStatusBadge,
@@ -68,15 +45,12 @@ type ProofAttachment = {
 };
 
 type JobOrderDetail = JobOrder & { attachments: ProofAttachment[] };
-const ACCEPTED_FILES = '.jpg,.jpeg,.png,.webp,.pdf';
 
 export default function ShowJobOrder({
     joborder,
-    canManageDeliveries,
     from,
 }: {
     joborder: JobOrderDetail;
-    canManageDeliveries: boolean;
     from: 'jobs' | 'logsheet';
 }) {
     const status = jobStatusBadge[joborder.status];
@@ -84,54 +58,6 @@ export default function ShowJobOrder({
     const logsheet = joborder.logsheet;
     const isProblem =
         joborder.status === 'failed' || joborder.status === 'cancelled';
-
-    const fileInput = React.useRef<HTMLInputElement>(null);
-    const [uploading, setUploading] = React.useState(false);
-    const [uploadError, setUploadError] = React.useState<string | null>(null);
-    const [toRemove, setToRemove] = React.useState<ProofAttachment | null>(
-        null,
-    );
-
-    function upload(event: React.ChangeEvent<HTMLInputElement>) {
-        const files = Array.from(event.target.files ?? []);
-        if (files.length === 0) return;
-
-        router.post(
-            storeAttachment(joborder.id).url,
-            { files },
-            {
-                forceFormData: true,
-                preserveScroll: true,
-                onStart: () => {
-                    setUploading(true);
-                    setUploadError(null);
-                },
-                onError: (errors) =>
-                    setUploadError(
-                        Object.values(errors)[0] ?? 'Upload failed.',
-                    ),
-                onFinish: () => {
-                    setUploading(false);
-                    event.target.value = '';
-                },
-            },
-        );
-    }
-
-    function confirmRemove() {
-        if (!toRemove) return;
-
-        router.delete(
-            destroyAttachment({
-                joborder: joborder.id,
-                attachment: toRemove.id,
-            }).url,
-            {
-                preserveScroll: true,
-                onFinish: () => setToRemove(null),
-            },
-        );
-    }
 
     const activity: { label: string; time: string; icon: LucideIcon }[] = [
         {
@@ -239,42 +165,11 @@ export default function ShowJobOrder({
                                     Proof of delivery (
                                     {joborder.attachments.length})
                                 </CardTitle>
-                                {canManageDeliveries && (
-                                    <CardAction>
-                                        <input
-                                            ref={fileInput}
-                                            type="file"
-                                            multiple
-                                            accept={ACCEPTED_FILES}
-                                            className="hidden"
-                                            onChange={upload}
-                                        />
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            disabled={uploading}
-                                            onClick={() =>
-                                                fileInput.current?.click()
-                                            }
-                                        >
-                                            <Upload />
-                                            {uploading
-                                                ? 'Uploading...'
-                                                : 'Upload'}
-                                        </Button>
-                                    </CardAction>
-                                )}
                             </CardHeader>
                             <CardContent className="flex flex-col gap-3">
-                                {uploadError && (
-                                    <p className="text-sm text-destructive">
-                                        {uploadError}
-                                    </p>
-                                )}
-
                                 {joborder.attachments.length === 0 ? (
                                     <div className="flex min-h-40 items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground">
-                                        No proof uploaded yet
+                                        No POD from driver yet
                                     </div>
                                 ) : (
                                     <div className="flex flex-wrap gap-3">
@@ -333,27 +228,8 @@ export default function ShowJobOrder({
                                                                     rel="noopener noreferrer"
                                                                 />
                                                             }
-                                                            aria-label={
-                                                                'Open ${attachment.orginal_filename}'
-                                                            }
+                                                            aria-label={`Open ${attachment.original_filename}`}
                                                         />
-                                                        {canManageDeliveries && (
-                                                            <AttachmentActions>
-                                                                <AttachmentAction
-                                                                    variant="secondary"
-                                                                    aria-label={
-                                                                        'Remove ${attachment.original_filename}'
-                                                                    }
-                                                                    onClick={() =>
-                                                                        setToRemove(
-                                                                            attachment,
-                                                                        )
-                                                                    }
-                                                                >
-                                                                    <X />
-                                                                </AttachmentAction>
-                                                            </AttachmentActions>
-                                                        )}
                                                     </Attachment>
                                                 );
                                             },
@@ -478,34 +354,6 @@ export default function ShowJobOrder({
                     </div>
                 </div>
             </div>
-
-            <AlertDialog
-                open={toRemove !== null}
-                onOpenChange={(open) => {
-                    if (!open) setToRemove(null);
-                }}
-            >
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>
-                            Remove proof of delivery?
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                            "{toRemove?.original_filename}" will be permanently
-                            deleted. This can't be undone.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                            variant="destructive"
-                            onClick={confirmRemove}
-                        >
-                            Remove
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
         </>
     );
 }
