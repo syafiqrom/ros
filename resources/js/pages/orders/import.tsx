@@ -47,8 +47,8 @@ const formatSize = (b: number) =>
     b < 1024
         ? `${b} B`
         : b < 1048576
-            ? `${Math.round(b / 1024)} KB`
-            : `${(b / 1048576).toFixed(2)} MB`;
+          ? `${Math.round(b / 1024)} KB`
+          : `${(b / 1048576).toFixed(2)} MB`;
 
 const busyGuard = (importing: boolean, starting: boolean) =>
     importing || starting;
@@ -76,11 +76,11 @@ function Stepper({ step }: { step: 1 | 2 | 3 }) {
                                 className={cn(
                                     'flex size-7 items-center justify-center rounded-full border text-xs',
                                     complete &&
-                                    'border-primary bg-primary text-primary-foreground',
+                                        'border-primary bg-primary text-primary-foreground',
                                     active && 'border-primary',
                                     !complete &&
-                                    !active &&
-                                    'text-muted-foreground',
+                                        !active &&
+                                        'text-muted-foreground',
                                 )}
                             >
                                 {complete ? <Check className="size-4" /> : n}
@@ -89,8 +89,8 @@ function Stepper({ step }: { step: 1 | 2 | 3 }) {
                                 className={cn(
                                     'text-sm',
                                     !active &&
-                                    !complete &&
-                                    'text-muted-foreground',
+                                        !complete &&
+                                        'text-muted-foreground',
                                 )}
                             >
                                 {label}
@@ -239,8 +239,8 @@ export default function ImportOrderPage({
 
     const skippedCount = preview
         ? preview.counts.duplicates +
-        preview.counts.notLZone +
-        preview.counts.empty
+          preview.counts.notLZone +
+          preview.counts.empty
         : 0;
 
     const skippedByType = React.useMemo(() => {

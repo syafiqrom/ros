@@ -241,10 +241,11 @@ export default function AssignLogsheet({
                                                 return (
                                                     <label
                                                         key={order.id}
-                                                        className={`flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/50 ${isSelected
-                                                            ? 'bg-muted/50'
-                                                            : ''
-                                                            }`}
+                                                        className={`flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/50 ${
+                                                            isSelected
+                                                                ? 'bg-muted/50'
+                                                                : ''
+                                                        }`}
                                                     >
                                                         <Checkbox
                                                             className="mt-1"
@@ -257,9 +258,19 @@ export default function AssignLogsheet({
                                                         />
                                                         <div className="min-w-0 flex-1 space-y-0.5">
                                                             <div className="flex items-center justify-between gap-2 font-mono text-xs text-muted-foreground">
-                                                                <span>{order.vbeln}</span>
+                                                                <span>
+                                                                    {
+                                                                        order.vbeln
+                                                                    }
+                                                                </span>
                                                                 <span className="tabular-nums">
-                                                                    {Number(order.volum ?? 0).toFixed(2)} m³
+                                                                    {Number(
+                                                                        order.volum ??
+                                                                            0,
+                                                                    ).toFixed(
+                                                                        2,
+                                                                    )}{' '}
+                                                                    m³
                                                                 </span>
                                                             </div>
                                                             <div className="font-semibold">
@@ -333,9 +344,14 @@ export default function AssignLogsheet({
                                             >
                                                 <div className="min-w-0 space-y-0.5">
                                                     <div className="flex items-center justify-between gap-2 font-mono text-xs text-muted-foreground">
-                                                        <span>{job.order?.vbeln}</span>
+                                                        <span>
+                                                            {job.order?.vbeln}
+                                                        </span>
                                                         <span className="tabular-nums">
-                                                            {Number(job.volume ?? 0).toFixed(2)} m³
+                                                            {Number(
+                                                                job.volume ?? 0,
+                                                            ).toFixed(2)}{' '}
+                                                            m³
                                                         </span>
                                                     </div>
                                                     <div className="font-semibold">

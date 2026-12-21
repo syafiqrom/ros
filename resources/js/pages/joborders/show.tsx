@@ -104,8 +104,8 @@ export default function ShowJobOrder({
                                     from === 'jobs'
                                         ? jobordersIndex()
                                         : logsheet
-                                            ? showLogsheet(logsheet.id)
-                                            : logsheetsIndex()
+                                          ? showLogsheet(logsheet.id)
+                                          : logsheetsIndex()
                                 }
                             />
                         }
@@ -365,21 +365,21 @@ ShowJobOrder.layout = (props: {
     breadcrumbs:
         props.from === 'jobs'
             ? [
-                { title: 'Jobs', href: jobordersIndex() },
-                { title: `DO ${props.joborder.vbeln}`, href: '#' },
-            ]
+                  { title: 'Jobs', href: jobordersIndex() },
+                  { title: `DO ${props.joborder.vbeln}`, href: '#' },
+              ]
             : [
-                { title: 'Logsheets', href: logsheetsIndex() },
-                ...(props.joborder.logsheet
-                    ? [
-                        {
-                            title: props.joborder.logsheet.code,
-                            href: showLogsheet(props.joborder.logsheet.id),
-                        },
-                    ]
-                    : []),
-                { title: `DO ${props.joborder.vbeln}`, href: '#' },
-            ],
+                  { title: 'Logsheets', href: logsheetsIndex() },
+                  ...(props.joborder.logsheet
+                      ? [
+                            {
+                                title: props.joborder.logsheet.code,
+                                href: showLogsheet(props.joborder.logsheet.id),
+                            },
+                        ]
+                      : []),
+                  { title: `DO ${props.joborder.vbeln}`, href: '#' },
+              ],
 });
 
 function Detail({

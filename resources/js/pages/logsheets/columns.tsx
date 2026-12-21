@@ -165,15 +165,15 @@ export const columns = columnHelper.columns([
                     </Button>
                     {(logsheet.status === 'draft' ||
                         logsheet.status === 'ready') && (
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                title="Edit"
-                                render={<Link href={assign(logsheet.id)} />}
-                            >
-                                <Pen />
-                            </Button>
-                        )}
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            title="Edit"
+                            render={<Link href={assign(logsheet.id)} />}
+                        >
+                            <Pen />
+                        </Button>
+                    )}
                 </div>
             );
         },
