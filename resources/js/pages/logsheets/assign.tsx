@@ -37,6 +37,7 @@ type Order = {
     name: string;
     addr1: string;
     addr2: string;
+    volum?: number;
 };
 
 type Logsheet = {
@@ -61,6 +62,7 @@ export type JobOrder = {
     logsheet_id: number | null;
     order_id: number | null;
     order?: Order | null;
+    volume?: number;
 };
 
 type Props = {
@@ -167,6 +169,7 @@ export default function AssignLogsheet({
     const percent =
         capacity > 0 ? Math.min(100, Math.round((used / capacity) * 100)) : 0;
 
+    console.log(jobs_in_logsheet[0]);
     return (
         <>
             <Head title={`Logsheet ${logsheet.code}`} />
@@ -238,11 +241,10 @@ export default function AssignLogsheet({
                                                 return (
                                                     <label
                                                         key={order.id}
-                                                        className={`flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/50 ${
-                                                            isSelected
-                                                                ? 'bg-muted/50'
-                                                                : ''
-                                                        }`}
+                                                        className={`flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/50 ${isSelected
+                                                            ? 'bg-muted/50'
+                                                            : ''
+                                                            }`}
                                                     >
                                                         <Checkbox
                                                             className="mt-1"
@@ -254,8 +256,11 @@ export default function AssignLogsheet({
                                                             }
                                                         />
                                                         <div className="min-w-0 flex-1 space-y-0.5">
-                                                            <div className="font-mono text-xs text-muted-foreground">
-                                                                {order.vbeln}
+                                                            <div className="flex items-center justify-between gap-2 font-mono text-xs text-muted-foreground">
+                                                                <span>{order.vbeln}</span>
+                                                                <span className="tabular-nums">
+                                                                    {Number(order.volum ?? 0).toFixed(2)} m³
+                                                                </span>
                                                             </div>
                                                             <div className="font-semibold">
                                                                 {order.name}
@@ -327,8 +332,11 @@ export default function AssignLogsheet({
                                                 className="px-3 py-2"
                                             >
                                                 <div className="min-w-0 space-y-0.5">
-                                                    <div className="font-mono text-xs text-muted-foreground">
-                                                        {job.order?.vbeln}
+                                                    <div className="flex items-center justify-between gap-2 font-mono text-xs text-muted-foreground">
+                                                        <span>{job.order?.vbeln}</span>
+                                                        <span className="tabular-nums">
+                                                            {Number(job.volume ?? 0).toFixed(2)} m³
+                                                        </span>
                                                     </div>
                                                     <div className="font-semibold">
                                                         {job.order?.name}

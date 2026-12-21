@@ -104,8 +104,8 @@ export default function ShowJobOrder({
                                     from === 'jobs'
                                         ? jobordersIndex()
                                         : logsheet
-                                          ? showLogsheet(logsheet.id)
-                                          : logsheetsIndex()
+                                            ? showLogsheet(logsheet.id)
+                                            : logsheetsIndex()
                                 }
                             />
                         }
@@ -365,21 +365,21 @@ ShowJobOrder.layout = (props: {
     breadcrumbs:
         props.from === 'jobs'
             ? [
-                  { title: 'Jobs', href: jobordersIndex() },
-                  { title: `DO ${props.joborder.vbeln}`, href: '#' },
-              ]
+                { title: 'Jobs', href: jobordersIndex() },
+                { title: `DO ${props.joborder.vbeln}`, href: '#' },
+            ]
             : [
-                  { title: 'Logsheets', href: logsheetsIndex() },
-                  ...(props.joborder.logsheet
-                      ? [
-                            {
-                                title: props.joborder.logsheet.code,
-                                href: showLogsheet(props.joborder.logsheet.id),
-                            },
-                        ]
-                      : []),
-                  { title: `DO ${props.joborder.vbeln}`, href: '#' },
-              ],
+                { title: 'Logsheets', href: logsheetsIndex() },
+                ...(props.joborder.logsheet
+                    ? [
+                        {
+                            title: props.joborder.logsheet.code,
+                            href: showLogsheet(props.joborder.logsheet.id),
+                        },
+                    ]
+                    : []),
+                { title: `DO ${props.joborder.vbeln}`, href: '#' },
+            ],
 });
 
 function Detail({
@@ -399,5 +399,5 @@ function Detail({
 
 function formatBytes(bytes: number): string {
     if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-    return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+    return `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 }

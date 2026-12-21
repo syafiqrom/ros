@@ -91,7 +91,16 @@ export const columns = columnHelper.columns([
         },
     }),
 
-    columnHelper.accessor('volum', { header: 'Volume' }),
+    {
+        accessorKey: 'volum',
+        header: () => <div className="text-right">Volume (m³)</div>,
+        cell: ({ row }) => (
+            <div className="text-right tabular-nums">
+                {Number(row.original.volum ?? 0).toFixed(3)}
+            </div>
+        ),
+    },
+
     columnHelper.accessor('status', {
         header: 'Status',
         cell: ({ getValue }) => {

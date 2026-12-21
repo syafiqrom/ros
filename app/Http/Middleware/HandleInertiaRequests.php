@@ -47,7 +47,7 @@ class HandleInertiaRequests extends Middleware
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'navBadges' => fn () => $request->user() ? [
                 'locations' => Location::needsReview()->count(),
-                'orders' => Order::where('status', 'new')->count(),
+                'orders' => Order::where('status', 'new')->distinct()->count('vbeln'),
             ] : [],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

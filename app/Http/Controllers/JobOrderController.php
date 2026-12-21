@@ -14,19 +14,35 @@ class JobOrderController extends Controller
 {
     public function index(): Response
     {
+        $joborders = JobOrder::with([
+            'order:id,vbeln,name,addr1,addr2,city',
+            'logsheet:id,code,delivery_date,zone,vehicle_id,batch',
+            'logsheet.vehicle:id,plate_number',
+        ])
+            ->latest('created_at')
+            ->orderBy('id') // keeps the same "first row" on every load
+            ->get()
+            ->groupBy(fn ($job) => $job->logsheet_id.'|'.$job->vbeln.'|'.$job->status)
+            ->map(function ($rows) {
+                $job = $rows->first();
+                $job->volume = $rows->sum('volume');
+
+                return $job;
+            })
+            ->values();
+
         return Inertia::render('joborders/index', [
-            'joborders' => JobOrder::with([
-                'order:id,vbeln,name,addr1,addr2,city',
-                'logsheet:id,code,delivery_date,zone,vehicle_id,batch',
-                'logsheet.vehicle:id,plate_number',
-            ])
-                ->latest('created_at')
-                ->get(),
+            'joborders' => $joborders,
         ]);
     }
 
     public function show(Request $request, JobOrder $joborder): Response
     {
+        $joborder->volume = JobOrder::where('logsheet_id', $joborder->logsheet_id)
+            ->where('vbeln', $joborder->vbeln)
+            ->where('status', $joborder->status)
+            ->sum('volume');
+
         return Inertia::render('joborders/show', [
             'joborder' => $joborder->load([
                 'order:id,vbeln,name,addr1,addr2,city,tzone',
@@ -40,6 +56,7 @@ class JobOrderController extends Controller
         ]);
     }
 
+    // job order
     public function store(Request $request, Logsheet $logsheet)
     {
         abort_unless($request->user()->can('manage-deliveries'), 403);
@@ -49,10 +66,14 @@ class JobOrderController extends Controller
             'order_ids.*' => ['integer', 'distinct', 'exists:orders,id'],
         ]);
 
-        $added = DB::transaction(function () use ($data, $logsheet) {
-            $orders = Order::whereIn('id', $data['order_ids'])
+        $vbelns = Order::whereIn('id', $data['order_ids'])
+            ->pluck('vbeln')
+            ->unique();
+
+        $added = DB::transaction(function () use ($vbelns, $logsheet) {
+            $orders = Order::whereIn('vbeln', $vbelns)
                 ->where('tzone', $logsheet->zone)
-                ->where('status', 'unassigned') // use your real initial status
+                ->where('status', 'new')
                 ->lockForUpdate()
                 ->get();
 
@@ -61,16 +82,17 @@ class JobOrderController extends Controller
                     'logsheet_id' => $logsheet->id,
                     'order_id' => $order->id,
                     'vbeln' => $order->vbeln,
-                    'volume' => $order->volum,
+                    'volume' => $order->volum ?? 0,
                     'status' => 'pending',
                 ]);
+
                 $order->update(['status' => 'assigned']);
             }
 
-            return $orders->count();
+            return $orders->unique('vbeln')->count();
         });
 
-        $skipped = count($data['order_ids']) - $added;
+        $skipped = $vbelns->count() - $added;
 
         return back()->with(
             $added > 0 ? 'success' : 'error',

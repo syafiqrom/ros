@@ -82,7 +82,7 @@ export const columns = columnHelper.columns([
 
     columnHelper.accessor('volume', {
         header: 'Volume (m³)',
-        cell: ({ getValue }) => Number(getValue() ?? 0).toFixed(1),
+        cell: ({ getValue }) => Number(getValue() ?? 0).toFixed(2),
     }),
 
     columnHelper.accessor('status', {

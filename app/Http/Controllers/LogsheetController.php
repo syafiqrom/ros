@@ -177,11 +177,28 @@ class LogsheetController extends Controller
 
         $jobs_in_logsheet = JobOrder::with('order')
             ->where('logsheet_id', $logsheet->id)
-            ->get();
+            ->get()
+            ->groupBy('vbeln')
+            ->map(function ($rows) {
+                $job = $rows->first();
+                $job->volume = $rows->sum('volume');
 
+                return $job;
+            })
+            ->values();
+
+        // group duplicate vbeln and sum volume
         $orders_in_zone = Order::where('tzone', $logsheet->zone)
             ->where('status', 'new')
-            ->get();
+            ->get()
+            ->groupBy('vbeln')
+            ->map(function ($rows) {
+                $order = $rows->first();
+                $order->volum = $rows->sum('volum');
+
+                return $order;
+            })
+            ->values();
 
         $locations = $this->jobLocations();
 
