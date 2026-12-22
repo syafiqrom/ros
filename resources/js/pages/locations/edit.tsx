@@ -3,24 +3,21 @@ import { ArrowLeft } from 'lucide-react';
 import { Badge } from '@/components/reui/badge';
 import { Button } from '@/components/ui/button';
 import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardFooter,
-    CardHeader,
-    CardTitle,
-} from '@/components/ui/card';
-import {
     Field,
+    FieldDescription,
     FieldError,
     FieldGroup,
     FieldLabel,
+    FieldLegend,
+    FieldSeparator,
+    FieldSet,
 } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { formatDate } from '@/lib/format';
 import { index as locationsIndex, update } from '@/routes/locations';
 import { getPinStatus, pinStatusBadge, type Location } from './columns';
+import { LocationsMap } from './locations-map';
 
 type LocationDetail = Location & {
     delivery_note: string | null;
@@ -95,6 +92,12 @@ export default function EditLocation({
 
     const status = pinStatusBadge[getPinStatus(location)];
 
+    const previewLocation: Location = {
+        ...location,
+        latitude: data.latitude === '' ? null : Number(data.latitude),
+        longitude: data.longitude === '' ? null : Number(data.longitude),
+    };
+
     return (
         <>
             <Head title={location.name} />
@@ -116,190 +119,207 @@ export default function EditLocation({
                             <Badge variant={status.variant}>
                                 {status.label}
                             </Badge>
+                            {location.zone && (
+                                <Badge variant="secondary">
+                                    Zone {location.zone}
+                                </Badge>
+                            )}
                         </div>
                     </div>
                 </div>
 
-                <form onSubmit={submit} className="max-w-2xl">
-                    <Card className="overflow-visible pb-0">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2">
-                                Address
-                                {location.zone && (
-                                    <Badge variant="secondary">
-                                        Zone {location.zone}
-                                    </Badge>
+                <div className="flex flex-col gap-4 lg:flex-row">
+                    <form
+                        onSubmit={submit}
+                        className="w-full max-w-2xl lg:flex-1"
+                    >
+                        <FieldGroup>
+                            <FieldSet>
+                                <FieldLegend>Address</FieldLegend>
+                                <FieldDescription>
+                                    Imported from Excel.
+                                </FieldDescription>
+                                <FieldGroup>
+                                    <TextField
+                                        id="addr1"
+                                        label="Address line 1"
+                                        required
+                                        value={data.addr1}
+                                        onChange={(value) =>
+                                            setData('addr1', value)
+                                        }
+                                        error={errors.addr1}
+                                    />
+                                    <TextField
+                                        id="addr2"
+                                        label="Address line 2"
+                                        value={data.addr2}
+                                        onChange={(value) =>
+                                            setData('addr2', value)
+                                        }
+                                        error={errors.addr2}
+                                    />
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <TextField
+                                            id="city"
+                                            label="City"
+                                            required
+                                            value={data.city}
+                                            onChange={(value) =>
+                                                setData('city', value)
+                                            }
+                                            error={errors.city}
+                                        />
+                                        <TextField
+                                            id="region"
+                                            label="Region"
+                                            required
+                                            value={data.region}
+                                            onChange={(value) =>
+                                                setData('region', value)
+                                            }
+                                            error={errors.region}
+                                        />
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <TextField
+                                            id="latitude"
+                                            label="Latitude"
+                                            type="number"
+                                            step="any"
+                                            value={data.latitude}
+                                            onChange={(value) =>
+                                                setData('latitude', value)
+                                            }
+                                            error={errors.latitude}
+                                        />
+                                        <TextField
+                                            id="longitude"
+                                            label="Longitude"
+                                            type="number"
+                                            step="any"
+                                            value={data.longitude}
+                                            onChange={(value) =>
+                                                setData('longitude', value)
+                                            }
+                                            error={errors.longitude}
+                                        />
+                                    </div>
+                                </FieldGroup>
+                            </FieldSet>
+
+                            <FieldSeparator />
+
+                            <FieldSet>
+                                <FieldLegend>Customer contact</FieldLegend>
+                                <FieldDescription>
+                                    Name and phone are shown to the driver.
+                                </FieldDescription>
+                                <FieldGroup>
+                                    <TextField
+                                        id="contact_name"
+                                        label="Contact name"
+                                        value={data.contact_name}
+                                        onChange={(value) =>
+                                            setData('contact_name', value)
+                                        }
+                                        error={errors.contact_name}
+                                    />
+                                    <TextField
+                                        id="phone"
+                                        label="Phone"
+                                        type="tel"
+                                        value={data.phone}
+                                        onChange={(value) =>
+                                            setData('phone', value)
+                                        }
+                                        error={errors.phone}
+                                    />
+                                    <TextField
+                                        id="phone2"
+                                        label="Second phone (optional)"
+                                        type="tel"
+                                        placeholder="e.g. 03-5122 4410"
+                                        value={data.phone2}
+                                        onChange={(value) =>
+                                            setData('phone2', value)
+                                        }
+                                        error={errors.phone2}
+                                    />
+                                </FieldGroup>
+                                {location.contact_updated_at && (
+                                    <p className="text-sm text-muted-foreground">
+                                        Contact updated by{' '}
+                                        {location.contact_updater?.name ??
+                                            'unknown'}{' '}
+                                        ·{' '}
+                                        {formatDate(
+                                            location.contact_updated_at,
+                                        )}
+                                    </p>
                                 )}
-                            </CardTitle>
-                            <CardDescription>
-                                Imported from Excel.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <FieldGroup>
-                                <TextField
-                                    id="addr1"
-                                    label="Address line 1"
-                                    required
-                                    value={data.addr1}
-                                    onChange={(value) =>
-                                        setData('addr1', value)
-                                    }
-                                    error={errors.addr1}
-                                />
-                                <TextField
-                                    id="addr2"
-                                    label="Address line 2"
-                                    value={data.addr2}
-                                    onChange={(value) =>
-                                        setData('addr2', value)
-                                    }
-                                    error={errors.addr2}
-                                />
-                                <div className="grid grid-cols-2 gap-4">
-                                    <TextField
-                                        id="city"
-                                        label="City"
-                                        required
-                                        value={data.city}
-                                        onChange={(value) =>
-                                            setData('city', value)
-                                        }
-                                        error={errors.city}
-                                    />
-                                    <TextField
-                                        id="region"
-                                        label="Region"
-                                        required
-                                        value={data.region}
-                                        onChange={(value) =>
-                                            setData('region', value)
-                                        }
-                                        error={errors.region}
-                                    />
-                                </div>
-                                <div className="grid grid-cols-2 gap-4">
-                                    <TextField
-                                        id="latitude"
-                                        label="Latitude"
-                                        type="number"
-                                        step="any"
-                                        value={data.latitude}
-                                        onChange={(value) =>
-                                            setData('latitude', value)
-                                        }
-                                        error={errors.latitude}
-                                    />
-                                    <TextField
-                                        id="longitude"
-                                        label="Longitude"
-                                        type="number"
-                                        step="any"
-                                        value={data.longitude}
-                                        onChange={(value) =>
-                                            setData('longitude', value)
-                                        }
-                                        error={errors.longitude}
-                                    />
-                                </div>
-                            </FieldGroup>
-                        </CardContent>
+                            </FieldSet>
 
-                        <CardHeader>
-                            <CardTitle>Customer contact</CardTitle>
-                            <CardDescription>
-                                Name and phone are shown to the driver.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <FieldGroup>
-                                <TextField
-                                    id="contact_name"
-                                    label="Contact name"
-                                    value={data.contact_name}
-                                    onChange={(value) =>
-                                        setData('contact_name', value)
-                                    }
-                                    error={errors.contact_name}
-                                />
-                                <TextField
-                                    id="phone"
-                                    label="Phone"
-                                    type="tel"
-                                    value={data.phone}
-                                    onChange={(value) =>
-                                        setData('phone', value)
-                                    }
-                                    error={errors.phone}
-                                />
-                                <TextField
-                                    id="phone2"
-                                    label="Second phone (optional)"
-                                    type="tel"
-                                    placeholder="e.g. 03-5122 4410"
-                                    value={data.phone2}
-                                    onChange={(value) =>
-                                        setData('phone2', value)
-                                    }
-                                    error={errors.phone2}
-                                />
-                            </FieldGroup>
-                            {location.contact_updated_at && (
-                                <p className="mt-4 text-sm text-muted-foreground">
-                                    Contact updated by{' '}
-                                    {location.contact_updater?.name ??
-                                        'unknown'}{' '}
-                                    · {formatDate(location.contact_updated_at)}
-                                </p>
-                            )}
-                        </CardContent>
+                            <FieldSeparator />
 
-                        <CardHeader>
-                            <CardTitle>Delivery Note</CardTitle>
-                            <CardDescription>
-                                Shown to the driver. For example the gate to
-                                use, loading bay, or call before arriving.
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                            <Field data-invalid={!!errors.delivery_note}>
-                                <FieldLabel htmlFor="delivery_note">
-                                    Delivery Note
-                                </FieldLabel>
-                                <Textarea
-                                    id="delivery_note"
-                                    rows={3}
-                                    maxLength={1000}
-                                    placeholder="e.g. Use back gate for delivery"
-                                    value={data.delivery_note}
-                                    onChange={(e) =>
-                                        setData('delivery_note', e.target.value)
-                                    }
-                                    aria-invalid={!!errors.delivery_note}
-                                />
-                                {errors.delivery_note && (
-                                    <FieldError>
-                                        {errors.delivery_note}
-                                    </FieldError>
+                            <FieldSet>
+                                <FieldLegend>Delivery Note</FieldLegend>
+                                <FieldDescription>
+                                    Shown to the driver. For example the gate to
+                                    use, loading bay, or call before arriving.
+                                </FieldDescription>
+                                <Field data-invalid={!!errors.delivery_note}>
+                                    <FieldLabel
+                                        htmlFor="delivery_note"
+                                        className="sr-only"
+                                    >
+                                        Delivery Note
+                                    </FieldLabel>
+                                    <Textarea
+                                        id="delivery_note"
+                                        rows={3}
+                                        maxLength={1000}
+                                        placeholder="e.g. Use back gate for delivery"
+                                        value={data.delivery_note}
+                                        onChange={(e) =>
+                                            setData(
+                                                'delivery_note',
+                                                e.target.value,
+                                            )
+                                        }
+                                        aria-invalid={!!errors.delivery_note}
+                                    />
+                                    {errors.delivery_note && (
+                                        <FieldError>
+                                            {errors.delivery_note}
+                                        </FieldError>
+                                    )}
+                                </Field>
+                            </FieldSet>
+
+                            <Field orientation="horizontal">
+                                <Button
+                                    type="submit"
+                                    disabled={!isDirty || processing}
+                                >
+                                    {processing ? 'Saving...' : 'Save'}
+                                </Button>
+                                {isDirty && (
+                                    <span className="text-sm text-muted-foreground">
+                                        Unsaved changes
+                                    </span>
                                 )}
                             </Field>
-                        </CardContent>
+                        </FieldGroup>
+                    </form>
 
-                        <CardFooter className="sticky bottom-0 justify-end gap-3 border-t bg-card py-4">
-                            {isDirty && (
-                                <span className="mr-auto text-sm text-muted-foreground">
-                                    Unsaved changes
-                                </span>
-                            )}
-                            <Button
-                                type="submit"
-                                disabled={!isDirty || processing}
-                            >
-                                Save
-                            </Button>
-                        </CardFooter>
-                    </Card>
-                </form>
+                    <LocationsMap
+                        locations={[previewLocation]}
+                        importId={importId}
+                        showEditLink={false}
+                        className="lg:w-auto lg:flex-1"
+                    />
+                </div>
             </div>
         </>
     );

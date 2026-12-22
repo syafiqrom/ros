@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { cn } from '@/lib/utils';
 import { MapPin } from 'lucide-react';
 import { FitBounds, MapResizer } from '@/components/map-helpers';
 import {
@@ -16,9 +17,13 @@ const WAREHOUSE = { lat: 3.2251872, lng: 101.5190631 };
 export function LocationsMap({
     locations,
     importId,
+    showEditLink = true,
+    className,
 }: {
     locations: Location[];
     importId: string | null;
+    showEditLink?: boolean;
+    className?: string;
 }) {
     const pins = locations.flatMap((location) => {
         const lat = Number(location.latitude);
@@ -29,8 +34,16 @@ export function LocationsMap({
     });
     const withoutPin = locations.length - pins.length;
 
+    const peninsula = pins.filter((p) => p.lng < 106);
+    const fitPins = peninsula.length > 0 ? peninsula : pins;
+
     return (
-        <div className="relative min-h-100 overflow-hidden rounded-md border lg:w-[30%]">
+        <div
+            className={cn(
+                'relative min-h-100 overflow-hidden rounded-md border',
+                className,
+            )}
+        >
             <Map
                 center={[WAREHOUSE.lat, WAREHOUSE.lng]}
                 zoom={20}
@@ -38,7 +51,7 @@ export function LocationsMap({
             >
                 <MapResizer />
                 <FitBounds
-                    points={pins.map(({ lat, lng }) => ({ lat, lng }))}
+                    points={fitPins.map(({ lat, lng }) => ({ lat, lng }))}
                 />
                 <MapTileLayer />
                 <MapMarkerClusterGroup>
@@ -77,18 +90,25 @@ export function LocationsMap({
                                         <div className="text-xs">
                                             {pinStatusBadge[status].label}
                                         </div>
-                                        <Link
-                                            href={editLocation(location.id, {
-                                                query: importId
-                                                    ? { import: importId }
-                                                    : {},
-                                            })}
-                                            className="text-xs font-medium underline"
-                                        >
-                                            {status === 'verified'
-                                                ? 'Edit pin'
-                                                : 'Check pin'}
-                                        </Link>
+                                        {showEditLink && (
+                                            <Link
+                                                href={editLocation(
+                                                    location.id,
+                                                    {
+                                                        query: importId
+                                                            ? {
+                                                                  import: importId,
+                                                              }
+                                                            : {},
+                                                    },
+                                                )}
+                                                className="text-xs font-medium underline"
+                                            >
+                                                {status === 'verified'
+                                                    ? 'Edit pin'
+                                                    : 'Check pin'}
+                                            </Link>
+                                        )}
                                     </div>
                                 </MapPopup>
                             </MapMarker>
