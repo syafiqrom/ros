@@ -2,9 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\GeocodeAddress;
-use App\Models\Geocode;
 use App\Models\JobOrder;
+use App\Models\Location;
 use App\Models\Logsheet;
 use App\Models\Order;
 use App\Models\Vehicle;
@@ -202,7 +201,7 @@ class LogsheetController extends Controller
             })
             ->values();
 
-        [$locations, $pending, $missing] = $this->jobLocations($jobs_in_logsheet);
+        $locations = $this->jobLocations($jobs_in_logsheet);
 
         return Inertia::render('logsheets/assign', [
             'logsheet' => $logsheet,
@@ -210,8 +209,6 @@ class LogsheetController extends Controller
             'orders_in_zone' => $orders_in_zone,
             'job_locations' => $locations,
             'map_center' => $this->mapCenter($locations),
-            'pending_locations' => $pending,
-            'missing_locations' => $missing,
         ]);
     }
 
@@ -255,38 +252,16 @@ class LogsheetController extends Controller
         ];
     }
 
-    /** @return array{0: Collection, 1: int, 2: int} */
-    private function jobLocations(Collection $jobs): array
+    private function jobLocations(Collection $jobs): Collection
     {
-        $addresses = $jobs->toBase()
-            ->filter(fn ($job) => $job->order)
-            ->mapWithKeys(fn ($job) => [
-                $job->id => Geocode::fullAddress($job->order->addr1, $job->order->addr2),
-            ])
-            ->filter();
+        $ids = $jobs->pluck('location_id')->filter()->unique();
 
-        $cached = Geocode::whereIn('address_hash', $addresses->map(fn ($a) => Geocode::hashFor($a))->values())
-            ->get()
-            ->keyBy('address_hash');
-
-        $locations = collect();
-        $pending = 0;
-        $missing = 0;
-
-        foreach ($addresses as $jobId => $address) {
-            $geo = $cached->get(Geocode::hashFor($address));
-
-            if (! $geo) {
-                GeocodeAddress::dispatch($address);
-                $pending++;
-            } elseif ($geo->lat === null) {
-                $missing++;
-            } else {
-                $locations->push(['id' => $jobId, 'lat' => (float) $geo->lat, 'lng' => (float) $geo->lng]);
-            }
-        }
-
-        return [$locations, $pending, $missing];
+        return Location::whereIn('id', $ids)
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->get(['id', 'latitude', 'longitude'])
+            ->map(fn ($l) => ['id' => $l->id, 'lat' => $l->latitude, 'lng' => $l->longitude])
+            ->values();
     }
 
     private function mapCenter(Collection $points): array

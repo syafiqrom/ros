@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\GeocodeLocation;
 use App\Models\Location;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,12 +16,21 @@ class LocationController extends Controller
     {
         $importId = $this->importIdFrom($request);
 
+        $pending = Location::query()
+            ->whereNull('latitude')
+            ->whereNull('longitude')
+            ->whereNull('geocoded_at')
+            ->pluck('id');
+
+        $pending->each(fn ($id) => GeocodeLocation::dispatch($id));
+
         return Inertia::render('locations/index', [
             'locations' => Location::query()
                 ->select(['id', 'name', 'addr1', 'addr2', 'city', 'region', 'zone', 'latitude', 'longitude', 'verified_by', 'verified_at', 'contact_name', 'phone', 'phone2', 'import_id'])
                 ->orderBy('name')
                 ->get(),
             'importId' => $importId,
+            'geocoding' => $pending->count(),
         ]);
     }
 

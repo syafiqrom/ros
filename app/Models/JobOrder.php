@@ -14,6 +14,7 @@ class JobOrder extends Model
     protected $fillable = [
         'order_id',
         'logsheet_id',
+        'location_id',
         'vbeln',
         'volume',
         'start_time',
@@ -59,5 +60,11 @@ class JobOrder extends Model
             'logsheet_id', // job_orders.logsheet_id (local key)
             'vehicle_id',  // logsheets.vehicle_id (through table's local key)
         );
+    }
+
+    /** @return BelongsTo<Location, $this> */
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class);
     }
 }

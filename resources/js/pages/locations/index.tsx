@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,6 +22,7 @@ import {
     type ContactFilter,
 } from './filters';
 import { CircleCheck, MapPin, X } from 'lucide-react';
+import { LocationsMap } from './locations-map';
 
 LocationsPage.layout = {
     breadcrumbs: [{ title: 'Locations', href: locationsRoute() }],
@@ -30,10 +31,21 @@ LocationsPage.layout = {
 export default function LocationsPage({
     locations,
     importId,
+    geocoding,
 }: {
     locations: Location[];
     importId: string | null;
+    geocoding: number;
 }) {
+    React.useEffect(() => {
+        if (!geocoding) return;
+        const timer = setInterval(
+            () => router.reload({ only: ['locations', 'geocoding'] }),
+            3000,
+        );
+        return () => clearInterval(timer);
+    }, [geocoding]);
+
     const [contact, setContact] = React.useState<ContactFilter>('all');
     const [zones, setZones] = React.useState<string[]>([]);
     const [status, setStatus] = React.useState<'all' | PinsStatus>('all');
@@ -158,6 +170,12 @@ export default function LocationsPage({
                         </Alert>
                     ))}
 
+                {geocoding > 0 && (
+                    <p className="text-sm text-muted-foreground">
+                        Finding pins for {geocoding} addresses…
+                    </p>
+                )}
+
                 <DataTable
                     columns={columns}
                     data={filteredLocations}
@@ -214,9 +232,10 @@ export default function LocationsPage({
                         </>
                     }
                     aside={
-                        <div className="flex min-h-100 items-center justify-center rounded-md border border-dashed text-sm text-muted-foreground lg:w-[30%]">
-                            Map with verified and needs-review pins
-                        </div>
+                        <LocationsMap
+                            locations={filteredLocations}
+                            importId={importId}
+                        />
                     }
                 />
             </div>

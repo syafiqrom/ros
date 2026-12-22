@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\JobOrder;
+use App\Models\Location;
+use App\Models\LocationAlias;
 use App\Models\Logsheet;
 use App\Models\Order;
 use Illuminate\Http\Request;
@@ -56,7 +58,6 @@ class JobOrderController extends Controller
         ]);
     }
 
-    // job order
     public function store(Request $request, Logsheet $logsheet)
     {
         abort_unless($request->user()->can('manage-deliveries'), 403);
@@ -77,12 +78,20 @@ class JobOrderController extends Controller
                 ->lockForUpdate()
                 ->get();
 
+            $hashes = $orders->mapWithKeys(fn ($o) => [
+                $o->id => Location::hashAddress($o->name, $o->addr1, $o->addr2, $o->city),
+            ]);
+
+            $locationIds = LocationAlias::whereIn('address_hash', $hashes->values())
+                ->pluck('location_id', 'address_hash');
+
             foreach ($orders as $order) {
                 JobOrder::create([
                     'logsheet_id' => $logsheet->id,
                     'order_id' => $order->id,
                     'vbeln' => $order->vbeln,
                     'volume' => $order->volum ?? 0,
+                    'location_id' => $locationIds[$hashes[$order->id]] ?? null,
                     'status' => 'pending',
                 ]);
 

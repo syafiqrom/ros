@@ -1,6 +1,5 @@
 import { Head, router, Link } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
-import { useMap } from 'react-leaflet';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import {
@@ -28,6 +27,7 @@ import {
     MapMarker,
     MapMarkerClusterGroup,
 } from '@/components/ui/map';
+import { FitBounds, MapResizer } from '@/components/map-helpers';
 
 type Order = {
     id: number;
@@ -74,40 +74,6 @@ type Props = {
     pending_locations: number;
     missing_locations: number;
 };
-
-function MapResizer() {
-    const map = useMap();
-
-    useEffect(() => {
-        let timer: ReturnType<typeof setTimeout>;
-        const observer = new ResizeObserver(() => {
-            clearTimeout(timer);
-            timer = setTimeout(() => map.invalidateSize(), 100);
-        });
-        observer.observe(map.getContainer());
-        return () => {
-            clearTimeout(timer);
-            observer.disconnect();
-        };
-    }, [map]);
-
-    return null;
-}
-
-function FitBounds({ points }: { points: { lat: number; lng: number }[] }) {
-    const map = useMap();
-    const key = points.map((p) => `${p.lat},${p.lng}`).join('|');
-
-    useEffect(() => {
-        if (points.length === 0) return;
-        map.fitBounds(
-            points.map((p) => [p.lat, p.lng] as [number, number]),
-            { padding: [30, 30], maxZoom: 14 },
-        );
-    }, [map, key]);
-
-    return null;
-}
 
 export default function AssignLogsheet({
     logsheet,
