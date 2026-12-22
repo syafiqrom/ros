@@ -1,7 +1,7 @@
 'use client';
 
 import { createColumnHelper } from '@tanstack/react-table';
-import { ArrowUpDown, PhoneOff } from 'lucide-react';
+import { ArrowUpDown, PhoneOff, Pencil } from 'lucide-react';
 import { Badge } from '@/components/reui/badge';
 import { Button } from '@/components/ui/button';
 import { type DataTableFeatures } from '@/components/ui/data-table-features';
@@ -71,7 +71,7 @@ export const getColumns = (importId: string | null) =>
                         row.original.id,
                         importId ? { query: { import: importId } } : undefined,
                     )}
-                    className="font-medium hover:underline"
+                    className="block max-w-xs whitespace-normal break-words font-medium hover:underline"
                 >
                     {row.original.name}
                 </Link>
@@ -99,9 +99,15 @@ export const getColumns = (importId: string | null) =>
 
                 if (needsContact(location)) {
                     return (
-                        <Badge variant="outline">
-                            <PhoneOff className="mr-1 h-3 w-3" />
-                            Needs contact
+                        <Badge
+                            variant="outline"
+                            className="h-auto gap-1.5 rounded-md py-1"
+                        >
+                            <PhoneOff className="h-3 w-3" />
+                            <span className="flex flex-col items-start leading-tight">
+                                <span>Needs</span>
+                                <span>Contact</span>
+                            </span>
                         </Badge>
                     );
                 }
@@ -133,7 +139,33 @@ export const getColumns = (importId: string | null) =>
             cell: ({ row }) => {
                 const { label, variant } =
                     pinStatusBadge[getPinStatus(row.original)];
-                return <Badge variant={variant}>{label}</Badge>;
+
+                return (
+                    <Badge variant={variant} className="h-auto rounded-md py-1">
+                        <span className="flex flex-col items-center leading-tight">
+                            {label.split(' ').map((word) => (
+                                <span key={word}>{word}</span>
+                            ))}
+                        </span>
+                    </Badge>
+                );
+            },
+        }),
+        columnHelper.display({
+            id: 'actions',
+            header: 'Actions',
+            enableHiding: false,
+            cell: ({ row }) => {
+                const location = row.original;
+                return (
+                    <div>
+                        <Button variant="ghost" size="icon">
+                            <Link href={edit(location.id)}>
+                                <Pencil className="h-4 w-4" />
+                            </Link>
+                        </Button>
+                    </div>
+                );
             },
         }),
     ]);

@@ -235,6 +235,7 @@ export default function LocationsPage({
                         <LocationsMap
                             locations={filteredLocations}
                             importId={importId}
+                            className="lg:w-[30%]"
                         />
                     }
                 />
