@@ -15,6 +15,7 @@ import {
     Ban,
 } from 'lucide-react';
 import { index as orderRoute, store } from '@/routes/orders';
+import { index as locationsIndex } from '@/routes/locations';
 import { Button } from '@/components/ui/button';
 import { DataTable } from '@/components/ui/data-table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -151,6 +152,8 @@ export default function ImportOrderPage({
     const [dragging, setDragging] = React.useState(false);
     const [tab, setTab] = React.useState<TabKey>('new');
     const [importId, setImportId] = React.useState<string | null>(null);
+    // kept after the import finishes, for the "Review locations" link
+    const [doneImportId, setDoneImportId] = React.useState<string | null>(null);
     const [status, setStatus] = React.useState<ImportStatus | null>(null);
     const [starting, setStarting] = React.useState(false);
     const [finishedAt, setFinishedAt] = React.useState<Date | null>(null);
@@ -220,6 +223,7 @@ export default function ImportOrderPage({
                 } else if (next.status === 'done') {
                     clearInterval(timer);
                     setFinishedAt(new Date());
+                    setDoneImportId(importId);
                     setImportId(null);
                 } else if (next.status === 'failed') {
                     clearInterval(timer);
@@ -613,7 +617,17 @@ export default function ImportOrderPage({
                                         <Button
                                             variant="outline"
                                             onClick={() =>
-                                                router.visit('/locations')
+                                                router.visit(
+                                                    locationsIndex(
+                                                        doneImportId
+                                                            ? {
+                                                                  query: {
+                                                                      import: doneImportId,
+                                                                  },
+                                                              }
+                                                            : undefined,
+                                                    ).url,
+                                                )
                                             }
                                         >
                                             <MapPin /> Review locations

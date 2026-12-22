@@ -4,6 +4,7 @@ namespace App\Imports;
 
 use App\Imports\Concerns\ParsesOrderRows;
 use App\Models\Location;
+use App\Models\LocationAlias;
 use App\Models\Order;
 use Carbon\Carbon;
 
@@ -86,21 +87,19 @@ class OrderPreviewImport
         return array_map(fn ($d) => Carbon::parse($d)->format('j M Y'), $dates);
     }
 
-    /** Orders whose address has no Location yet. */
+    /** Addresses in this file with no Location yet, counted once each (same lookup as the import). */
     public function newAddressCount(): int
     {
-        $cache = [];
+        $hashes = collect($this->new)
+            ->map(fn ($r) => Location::hashAddress($r['data']['name'], $r['data']['addr1'], $r['data']['addr2'], $r['data']['city']))
+            ->unique()
+            ->values();
 
-        return count(array_filter($this->new, function ($r) use (&$cache) {
-            $d = $r['data'];
-            $key = md5(json_encode([$d['name'], $d['addr1'], $d['addr2'], $d['city'], $d['region']]));
+        $known = $hashes->chunk(1000)
+            ->flatMap(fn ($chunk) => LocationAlias::whereIn('address_hash', $chunk->all())->pluck('address_hash'))
+            ->all();
 
-            // ASSUMPTION: mirror whatever lookup Location::findOrCreateForOrder() uses
-            return $cache[$key] ??= ! Location::where([
-                'name' => $d['name'], 'addr1' => $d['addr1'], 'addr2' => $d['addr2'],
-                'city' => $d['city'], 'region' => $d['region'],
-            ])->exists();
-        }));
+        return $hashes->diff($known)->count();
     }
 
     public function displayRows(int $limit = 500): array
