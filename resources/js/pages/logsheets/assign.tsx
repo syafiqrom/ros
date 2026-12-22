@@ -71,6 +71,8 @@ type Props = {
     orders_in_zone: Order[];
     job_locations: { id: number; lat: number; lng: number }[];
     map_center: { lat: number; lng: number };
+    pending_locations: number;
+    missing_locations: number;
 };
 
 function MapResizer() {
@@ -92,11 +94,28 @@ function MapResizer() {
     return null;
 }
 
+function FitBounds({ points }: { points: { lat: number; lng: number }[] }) {
+    const map = useMap();
+    const key = points.map((p) => `${p.lat},${p.lng}`).join('|');
+
+    useEffect(() => {
+        if (points.length === 0) return;
+        map.fitBounds(
+            points.map((p) => [p.lat, p.lng] as [number, number]),
+            { padding: [30, 30], maxZoom: 14 },
+        );
+    }, [map, key]);
+
+    return null;
+}
+
 export default function AssignLogsheet({
     logsheet,
     jobs_in_logsheet,
     orders_in_zone,
     job_locations,
+    pending_locations,
+    missing_locations,
     map_center,
 }: Props) {
     const [orderQuery, setOrderQuery] = useState('');
@@ -169,7 +188,22 @@ export default function AssignLogsheet({
     const percent =
         capacity > 0 ? Math.min(100, Math.round((used / capacity) * 100)) : 0;
 
-    console.log(jobs_in_logsheet[0]);
+    useEffect(() => {
+        if (!pending_locations) return;
+
+        const timer = setInterval(() => {
+            router.reload({
+                only: [
+                    'job_locations',
+                    'pending_locations',
+                    'missing_locations',
+                ],
+            });
+        }, 3000);
+
+        return () => clearInterval(timer);
+    }, [pending_locations]);
+
     return (
         <>
             <Head title={`Logsheet ${logsheet.code}`} />
@@ -385,6 +419,14 @@ export default function AssignLogsheet({
                                 {panelOpen && (
                                     <CardTitle>Route Details</CardTitle>
                                 )}
+                                {panelOpen &&
+                                    (pending_locations > 0 ||
+                                        missing_locations > 0) && (
+                                        <CardDescription>
+                                            {pending_locations} locating ·{' '}
+                                            {missing_locations} not found
+                                        </CardDescription>
+                                    )}
 
                                 {panelOpen ? (
                                     <CardAction>
@@ -429,6 +471,8 @@ export default function AssignLogsheet({
                                         className="h-full w-full"
                                     >
                                         <MapResizer />
+                                        <FitBounds points={job_locations} />
+
                                         <MapTileLayer />
                                         <MapMarkerClusterGroup>
                                             {job_locations.map((v) => (
