@@ -71,6 +71,7 @@ interface DataTableProps<TData extends RowData> {
     toolbar?: React.ReactNode
     filters?: React.ReactNode
     aside?: React.ReactNode
+    onRowClick?: (row: TData) => void
 }
 
 interface RowsPerPageProps {
@@ -114,6 +115,7 @@ export function DataTable<TData extends RowData>({
     toolbar,
     filters,
     aside,
+    onRowClick,
 }: DataTableProps<TData>) {
     const [sorting, setSorting] = React.useState<SortingState>([])
     const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([])
@@ -221,6 +223,11 @@ export function DataTable<TData extends RowData>({
                                         <TableRow
                                             key={row.id}
                                             data-state={row.getIsSelected() && "selected"}
+                                            className={cn(onRowClick && "cursor-pointer")}
+                                            onClick={(event) => {
+                                                if ((event.target as HTMLElement).closest("a, button, input")) return
+                                                onRowClick?.(row.original)
+                                            }}
                                         >
                                             {row.getVisibleCells().map((cell) => (
                                                 <TableCell

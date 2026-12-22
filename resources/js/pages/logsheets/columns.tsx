@@ -3,12 +3,12 @@
 import { createColumnHelper } from '@tanstack/react-table';
 import type { ComponentProps } from 'react';
 import { Badge } from '@/components/reui/badge';
-import { Eye, Pen } from 'lucide-react';
+import { EllipsisVertical, Plus } from 'lucide-react';
 import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { formatDate, formatTime } from '@/lib/format';
 import { Progress } from '@/components/ui/progress';
-import { show, assign } from '@/routes/logsheets';
+import { assign, edit } from '@/routes/logsheets';
 
 import { type DataTableFeatures } from '@/components/ui/data-table-features';
 
@@ -154,25 +154,28 @@ export const columns = columnHelper.columns([
         cell: ({ row }) => {
             const logsheet = row.original;
             return (
-                <div className="flex gap-2">
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        title="View"
-                        render={<Link href={show(logsheet.id)} />}
-                    >
-                        <Eye />
-                    </Button>
+                <div className="flex items-center gap-2">
                     {(logsheet.status === 'draft' ||
                         logsheet.status === 'ready') && (
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            title="Edit"
-                            render={<Link href={assign(logsheet.id)} />}
-                        >
-                            <Pen />
-                        </Button>
+                        <>
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                render={<Link href={assign(logsheet.id)} />}
+                            >
+                                <Plus />
+                                Add order
+                            </Button>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                title="Edit logsheet"
+                                aria-label="Edit logsheet"
+                                render={<Link href={edit(logsheet.id)} />}
+                            >
+                                <EllipsisVertical />
+                            </Button>
+                        </>
                     )}
                 </div>
             );

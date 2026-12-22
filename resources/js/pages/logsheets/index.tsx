@@ -1,8 +1,8 @@
 import * as React from 'react';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { columns, type Logsheet } from './columns';
 import { DataTable } from '@/components/ui/data-table';
-import { index as logsheetRoute, create } from '@/routes/logsheets';
+import { index as logsheetRoute, create, show } from '@/routes/logsheets';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { DatePicker } from '@/components/date-picker';
 import { Button } from '@/components/ui/button';
@@ -193,6 +193,7 @@ export default function LogsheetPage({
                 <DataTable
                     columns={columns}
                     data={filteredLogsheets}
+                    onRowClick={(logsheet) => router.visit(show(logsheet.id))}
                     searchColumn="logsheet"
                     searchPlaceholder="Search"
                     filters={
