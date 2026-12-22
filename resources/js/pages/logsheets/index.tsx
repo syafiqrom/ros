@@ -78,7 +78,7 @@ export default function LogsheetPage({
         {
             title: 'Unassigned jobs',
             value: String(s.unassigned_count),
-            description: `${s.unassigned_volume.toFixed(1)} m³ still to plan`,
+            description: `${s.unassigned_volume.toFixed(2)} m³ still to plan`,
             icon: ListChecks,
         },
         {

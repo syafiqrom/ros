@@ -49,7 +49,7 @@ const formatSize = (b: number) =>
         ? `${b} B`
         : b < 1048576
           ? `${Math.round(b / 1024)} KB`
-          : `${(b / 1048576).toFixed(1)} MB`;
+          : `${(b / 1048576).toFixed(2)} MB`;
 
 const busyGuard = (importing: boolean, starting: boolean) =>
     importing || starting;

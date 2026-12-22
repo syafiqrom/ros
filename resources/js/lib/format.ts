@@ -70,5 +70,5 @@ export function formatDuration(seconds: number | null | undefined): string {
 export function formatPercent(value: number | null | undefined): string {
     if (value == null) return '-';
 
-    return `${value.toFixed(1)}%`;
+    return `${value.toFixed(2)}%`;
 }

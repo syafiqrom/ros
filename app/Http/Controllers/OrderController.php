@@ -27,19 +27,31 @@ class OrderController extends Controller
 
         $todayOrders = Order::where('pdate', $date);
 
+        // one row per vbeln and status, with volum summed
+        $orders = Order::latest()
+            ->get()
+            ->groupBy(fn ($order) => $order->vbeln.'|'.$order->status)
+            ->map(function ($rows) {
+                $order = $rows->first();
+                $order->volum = $rows->sum('volum');
+
+                return $order;
+            })
+            ->values();
+
         $last_imported_time = Order::latest()->value('created_at');
         $today_last_imported_time = Order::where('pdate', $date)->latest()->value('created_at');
         $last_imported_order_count = $last_imported_time
-            ? Order::where('created_at', $last_imported_time)->count()
+            ? Order::where('created_at', $last_imported_time)->distinct()->count('vbeln')
             : 0;
 
         $logsheetIds = Logsheet::where('delivery_date', $date)->pluck('id');
 
         return Inertia::render('orders/index', [
-            'orders' => Order::latest()->get(),
-            'today_order_count' => (clone $todayOrders)->count(),
-            'today_unassigned_order_count' => (clone $todayOrders)->where('status', 'new')->count(),
-            'today_assigned_order_count' => JobOrder::whereIn('logsheet_id', $logsheetIds)->count(),
+            'orders' => $orders,
+            'today_order_count' => (clone $todayOrders)->distinct()->count('vbeln'),
+            'today_unassigned_order_count' => (clone $todayOrders)->where('status', 'new')->distinct()->count('vbeln'),
+            'today_assigned_order_count' => JobOrder::whereIn('logsheet_id', $logsheetIds)->distinct()->count('vbeln'),
             'today_logsheet_count' => $logsheetIds->count(),
             'today_total_volume' => number_format((clone $todayOrders)->sum('volum'), 2),
             'today_unassigned_volume' => number_format((clone $todayOrders)->where('status', 'new')->sum('volum'), 2),
@@ -47,9 +59,9 @@ class OrderController extends Controller
             'today_last_imported_time' => $today_last_imported_time,
             'last_imported_order_count' => $last_imported_order_count,
             'counts' => [
-                'new' => Order::where('status', 'new')->count(),
-                'assigned' => Order::where('status', 'assigned')->count(),
-                'all' => Order::count(),
+                'new' => $orders->where('status', 'new')->count(),
+                'assigned' => $orders->where('status', 'assigned')->count(),
+                'all' => $orders->count(),
             ],
         ]);
     }

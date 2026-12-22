@@ -131,7 +131,7 @@ export const columns = columnHelper.columns([
             return (
                 <div className="flex min-w-32 flex-col gap-1">
                     <span className="text-sm">
-                        {used.toFixed(1)} / {capacity || '–'} m³
+                        {used.toFixed(2)} / {capacity || '–'} m³
                     </span>
                     <Progress value={percent} className="w-full max-w-sm" />
                 </div>

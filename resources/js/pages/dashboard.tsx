@@ -28,6 +28,13 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import {
+    Empty,
+    EmptyDescription,
+    EmptyHeader,
+    EmptyMedia,
+    EmptyTitle,
+} from '@/components/ui/empty';
+import {
     Map,
     MapTileLayer,
     MapMarker,
@@ -189,11 +196,25 @@ export default function Dashboard({
                                     ))
                                 ) : (
                                     <TableRow>
-                                        <TableCell
-                                            colSpan={6}
-                                            className="h-24 text-center text-muted-foreground"
-                                        >
-                                            No ongoing logsheets.
+                                        <TableCell colSpan={6}>
+                                            <Empty>
+                                                <EmptyHeader>
+                                                    <EmptyMedia variant="icon">
+                                                        <ClipboardList />
+                                                    </EmptyMedia>
+                                                    <EmptyTitle>
+                                                        No Ongoing Logsheet
+                                                    </EmptyTitle>
+                                                    <EmptyDescription>
+                                                        Looks like you're all
+                                                        caught up!
+                                                        <br />
+                                                        A new logsheet will
+                                                        appear here when it's
+                                                        started.
+                                                    </EmptyDescription>
+                                                </EmptyHeader>
+                                            </Empty>
                                         </TableCell>
                                     </TableRow>
                                 )}

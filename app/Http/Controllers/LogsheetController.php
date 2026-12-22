@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\GeocodeAddress;
+use App\Models\Geocode;
 use App\Models\JobOrder;
 use App\Models\Logsheet;
 use App\Models\Order;
@@ -177,13 +179,30 @@ class LogsheetController extends Controller
 
         $jobs_in_logsheet = JobOrder::with('order')
             ->where('logsheet_id', $logsheet->id)
-            ->get();
+            ->get()
+            ->groupBy('vbeln')
+            ->map(function ($rows) {
+                $job = $rows->first();
+                $job->volume = $rows->sum('volume');
 
+                return $job;
+            })
+            ->values();
+
+        // group duplicate vbeln and sum volume
         $orders_in_zone = Order::where('tzone', $logsheet->zone)
             ->where('status', 'new')
-            ->get();
+            ->get()
+            ->groupBy('vbeln')
+            ->map(function ($rows) {
+                $order = $rows->first();
+                $order->volum = $rows->sum('volum');
 
-        $locations = $this->jobLocations();
+                return $order;
+            })
+            ->values();
+
+        [$locations, $pending, $missing] = $this->jobLocations($jobs_in_logsheet);
 
         return Inertia::render('logsheets/assign', [
             'logsheet' => $logsheet,
@@ -191,6 +210,8 @@ class LogsheetController extends Controller
             'orders_in_zone' => $orders_in_zone,
             'job_locations' => $locations,
             'map_center' => $this->mapCenter($locations),
+            'pending_locations' => $pending,
+            'missing_locations' => $missing,
         ]);
     }
 
@@ -234,24 +255,38 @@ class LogsheetController extends Controller
         ];
     }
 
-    public function jobLocations()
+    /** @return array{0: Collection, 1: int, 2: int} */
+    private function jobLocations(Collection $jobs): array
     {
-        // TODO: replace with real data, e.g. latest GPS ping per vehicle
-        return collect([
-            ['id' => 1,  'lat' => 3.20325,   'lng' => 101.63809],
-            ['id' => 2,  'lat' => 3.427945,  'lng' => 101.55825],
-            ['id' => 3,  'lat' => 3.0966381, 'lng' => 101.3914884],
-            ['id' => 4,  'lat' => 3.0249624, 'lng' => 101.4796400],
-            ['id' => 5,  'lat' => 3.0650191, 'lng' => 101.4796140],
-            ['id' => 6,  'lat' => 3.0240840, 'lng' => 101.6111970],
-            ['id' => 7,  'lat' => 2.9856603, 'lng' => 101.5470875],
-            ['id' => 8,  'lat' => 3.0512123, 'lng' => 101.6205254],
-            ['id' => 9,  'lat' => 2.9374998, 'lng' => 101.8216629],
-            ['id' => 10, 'lat' => 3.0110989, 'lng' => 101.7423350],
-            ['id' => 11, 'lat' => 3.1500313, 'lng' => 101.4750852],
-            ['id' => 12, 'lat' => 3.0073770, 'lng' => 101.6157257],
-            ['id' => 13, 'lat' => 3.072392,  'lng' => 101.410973],
-        ]);
+        $addresses = $jobs->toBase()
+            ->filter(fn ($job) => $job->order)
+            ->mapWithKeys(fn ($job) => [
+                $job->id => Geocode::fullAddress($job->order->addr1, $job->order->addr2),
+            ])
+            ->filter();
+
+        $cached = Geocode::whereIn('address_hash', $addresses->map(fn ($a) => Geocode::hashFor($a))->values())
+            ->get()
+            ->keyBy('address_hash');
+
+        $locations = collect();
+        $pending = 0;
+        $missing = 0;
+
+        foreach ($addresses as $jobId => $address) {
+            $geo = $cached->get(Geocode::hashFor($address));
+
+            if (! $geo) {
+                GeocodeAddress::dispatch($address);
+                $pending++;
+            } elseif ($geo->lat === null) {
+                $missing++;
+            } else {
+                $locations->push(['id' => $jobId, 'lat' => (float) $geo->lat, 'lng' => (float) $geo->lng]);
+            }
+        }
+
+        return [$locations, $pending, $missing];
     }
 
     private function mapCenter(Collection $points): array
