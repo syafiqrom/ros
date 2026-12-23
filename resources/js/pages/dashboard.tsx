@@ -5,105 +5,49 @@ import {
     Plus,
     File,
     ListTodo,
-    Package,
-    OctagonX,
+    CircleX,
     ClipboardList,
+    MapPin,
 } from 'lucide-react';
 import { create as createLogsheet } from '@/routes/logsheets';
 import { importMethod as importOrder } from '@/routes/orders';
-import {
-    Card,
-    CardContent,
-    CardDescription,
-    CardHeader,
-    CardAction,
-} from '@/components/ui/card';
-import {
-    Table,
-    TableBody,
-    TableCaption,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from '@/components/ui/table';
-import {
-    Empty,
-    EmptyDescription,
-    EmptyHeader,
-    EmptyMedia,
-    EmptyTitle,
-} from '@/components/ui/empty';
-import {
-    Map,
-    MapTileLayer,
-    MapMarker,
-    MapMarkerClusterGroup,
-} from '@/components/ui/map';
+import { StatCard } from '@/components/stat-card';
+import { TodaysDrops } from './dashboard/todays-drops';
+import { TruckLoad, type TruckLoadData } from './dashboard/truck-load';
+import { DeliveriesByDay, type DayRow } from './dashboard/deliveries-by-day';
 
-type Logsheet = {
-    id: number;
-    code: string;
-    delivery_date: string;
-    batch: string;
-    zone: string;
-    plate_number: string | null;
-    status: string;
-    job_completed: number;
-    job_count: number;
+type TodayStats = {
+    jobs: {
+        delivered: number;
+        failed: number;
+        cancelled: number;
+        pending: number;
+    };
+    top_failed_reason: string | null;
+    need_logsheet: number;
+    pins_to_review: number;
 };
 
 type DashboardProps = {
     name: string;
     day: string;
     date: string;
-    jobs_today_count: number;
-    new_orders_count: number;
-    cancelled_job_count: number;
-    need_logsheet_count: number;
-    ongoing_logsheets: Logsheet[];
-    vehicle_locations: { id: number; lat: number; lng: number }[];
-    map_center: { lat: number; lng: number };
+    today: TodayStats;
+    truck_load: TruckLoadData;
+    deliveries_by_day: DayRow[];
 };
 
 export default function Dashboard({
     name,
     day,
     date,
-    jobs_today_count,
-    new_orders_count,
-    cancelled_job_count,
-    need_logsheet_count,
-    ongoing_logsheets,
-    vehicle_locations,
-    map_center,
+    today,
+    truck_load,
+    deliveries_by_day,
 }: DashboardProps) {
-    const stats = [
-        {
-            title: 'Jobs Today',
-            value: String(jobs_today_count),
-            description: `${jobs_today_count} jobs scheduled for delivery today`,
-            icon: ListTodo,
-        },
-        {
-            title: 'New Orders',
-            value: String(new_orders_count),
-            description: `${new_orders_count} new orders`,
-            icon: Package,
-        },
-        {
-            title: 'Cancelled Jobs',
-            value: String(cancelled_job_count),
-            description: `${cancelled_job_count} jobs cancelled`,
-            icon: OctagonX,
-        },
-        {
-            title: 'Need Logsheet',
-            value: String(need_logsheet_count),
-            description: `${need_logsheet_count} orders need logsheet`,
-            icon: ClipboardList,
-        },
-    ];
+    const { jobs } = today;
+    const jobsTotal =
+        jobs.delivered + jobs.failed + jobs.cancelled + jobs.pending;
 
     return (
         <>
@@ -132,112 +76,49 @@ export default function Dashboard({
                     </div>
                 </div>
                 {/* Cards */}
-                <div className="grid grid-cols-4 gap-4">
-                    {stats.map(({ title, value, description, icon: Icon }) => (
-                        <Card key={title} size="sm">
-                            <CardHeader>
-                                <CardDescription>{title}</CardDescription>
-                                <CardAction>
-                                    <Icon className="size-5 text-muted-foreground" />
-                                </CardAction>
-                            </CardHeader>
-                            <CardContent>
-                                <div className="text-3xl font-bold tracking-tight text-foreground">
-                                    {value}
-                                </div>
-                                <CardDescription>{description}</CardDescription>
-                            </CardContent>
-                        </Card>
-                    ))}
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <StatCard
+                        label="Jobs today"
+                        value={jobsTotal.toLocaleString()}
+                        note={`${jobs.delivered} delivered · ${jobs.pending} pending`}
+                        icon={ListTodo}
+                    />
+                    <StatCard
+                        label="Failed today"
+                        value={jobs.failed.toLocaleString()}
+                        note={
+                            today.top_failed_reason
+                                ? `Top reason: ${today.top_failed_reason}`
+                                : 'No failures today'
+                        }
+                        icon={CircleX}
+                    />
+                    <StatCard
+                        label="Need logsheet"
+                        value={today.need_logsheet.toLocaleString()}
+                        note="Orders not on a logsheet yet"
+                        icon={ClipboardList}
+                    />
+                    <StatCard
+                        label="Pins need review"
+                        value={today.pins_to_review.toLocaleString()}
+                        note="Not checked by a planner yet"
+                        icon={MapPin}
+                    />
                 </div>
-                <div className="grid h-[50vh] grid-cols-2 gap-4">
-                    <div className="rounded-xl border">
-                        <Table>
-                            <TableCaption className="sr-only">
-                                Ongoing logsheets
-                            </TableCaption>
-                            <TableHeader>
-                                <TableRow>
-                                    <TableHead>Logsheet #</TableHead>
-                                    <TableHead>Plate No</TableHead>
-                                    <TableHead>Zone</TableHead>
-                                    <TableHead>Job</TableHead>
-                                    <TableHead>Batch</TableHead>
-                                    <TableHead>Status</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {ongoing_logsheets.length > 0 ? (
-                                    ongoing_logsheets.map((logsheet) => (
-                                        <TableRow key={logsheet.id}>
-                                            <TableCell className="font-medium">
-                                                {logsheet.code}
-                                            </TableCell>
-                                            <TableCell>
-                                                {logsheet.plate_number ?? '-'}
-                                            </TableCell>
-                                            <TableCell>
-                                                {logsheet.zone}
-                                            </TableCell>
-                                            <TableCell>
-                                                {logsheet.job_completed}/
-                                                {logsheet.job_count}
-                                            </TableCell>
-                                            <TableCell className="capitalize">
-                                                {logsheet.batch}
-                                            </TableCell>
-                                            <TableCell className="capitalize">
-                                                {logsheet.status.replace(
-                                                    '_',
-                                                    ' ',
-                                                )}
-                                            </TableCell>
-                                        </TableRow>
-                                    ))
-                                ) : (
-                                    <TableRow>
-                                        <TableCell colSpan={6}>
-                                            <Empty>
-                                                <EmptyHeader>
-                                                    <EmptyMedia variant="icon">
-                                                        <ClipboardList />
-                                                    </EmptyMedia>
-                                                    <EmptyTitle>
-                                                        No Ongoing Logsheet
-                                                    </EmptyTitle>
-                                                    <EmptyDescription>
-                                                        Looks like you're all
-                                                        caught up!
-                                                        <br />
-                                                        A new logsheet will
-                                                        appear here when it's
-                                                        started.
-                                                    </EmptyDescription>
-                                                </EmptyHeader>
-                                            </Empty>
-                                        </TableCell>
-                                    </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
-                    </div>
-                    <div className="relative overflow-hidden rounded-xl border">
-                        <Map
-                            center={map_center}
-                            zoom={10}
-                            className="h-full w-full"
-                        >
-                            <MapTileLayer />
-                            <MapMarkerClusterGroup>
-                                {vehicle_locations.map((v) => (
-                                    <MapMarker
-                                        key={v.id}
-                                        position={{ lat: v.lat, lng: v.lng }}
-                                    />
-                                ))}
-                            </MapMarkerClusterGroup>
-                        </Map>
-                    </div>
+                {/* TODO: Active jobs */}
+                <div className="grid gap-4 lg:grid-cols-5">
+                    <div className="min-h-80 rounded-xl border border-dashed lg:col-span-3" />
+                    <TodaysDrops jobs={today.jobs} className="lg:col-span-2" />
+                </div>
+
+                {/* Truck load | Deliveries by hour */}
+                <div className="grid gap-4 lg:grid-cols-5">
+                    <TruckLoad data={truck_load} className="lg:col-span-3" />
+                    <DeliveriesByDay
+                        days={deliveries_by_day}
+                        className="lg:col-span-2"
+                    />
                 </div>
             </div>
         </>

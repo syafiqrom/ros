@@ -2,19 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\JobOrder;
+use App\Models\Location;
 use App\Models\Logsheet;
 use App\Models\Order;
+use App\Models\Setting;
+use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    // Fallback when there are no vehicles coordinate to show (Kuala Lumpur)
-    private const DEFAULT_CENTER = ['lat' => 3.139, 'lng' => 101.6869];
-
     public function index(Request $request): Response
     {
         $now = now();
@@ -23,24 +22,15 @@ class DashboardController extends Controller
         // Before 12pm: morning batch. From 12pm onwards: afternoon batch.
         $batch = $now->hour < 12 ? 'morning' : 'afternoon';
 
-        $newOrders = Order::where('status', 'new');
-        $locations = $this->vehicleLocations();
-
         return Inertia::render('dashboard', [
             'name' => $request->user()->name,
             'day' => $now->format('l'),
             'date' => $now->format('d F'),
+            'today' => $this->todayStats($today),
+            'truck_load' => $this->truckLoadToday($today),
+            'deliveries_by_day' => $this->deliveriesByDay($today),
 
-            'jobs_today_count' => JobOrder::whereHas(
-                'logsheet',
-                fn ($q) => $q->whereDate('delivery_date', $today)
-            )->count(),
-            'new_orders_count' => (clone $newOrders)->count(),
-            'cancelled_job_count' => JobOrder::where('status', 'cancelled')->count(),
-            'need_logsheet_count' => (clone $newOrders)->distinct()->count('tzone'),
             'ongoing_logsheets' => $this->ongoingLogsheets($today, $batch),
-            'vehicle_locations' => $locations,
-            'map_center' => $this->mapCenter($locations),
         ]);
     }
 
@@ -68,37 +58,139 @@ class DashboardController extends Controller
             ]);
     }
 
-    public function vehicleLocations()
+    /**
+     * Numbers for the dashboard cards and the "Today's drops" chart.
+     * One DO on one logsheet counts as one job, the same as the Jobs page.
+     */
+    private function todayStats($today): array
     {
-        // TODO: replace with real data, e.g. latest GPS ping per vehicle
-        return collect([
-            ['id' => 1,  'lat' => 3.20325,   'lng' => 101.63809],
-            ['id' => 2,  'lat' => 3.427945,  'lng' => 101.55825],
-            ['id' => 3,  'lat' => 3.0966381, 'lng' => 101.3914884],
-            ['id' => 4,  'lat' => 3.0249624, 'lng' => 101.4796400],
-            ['id' => 5,  'lat' => 3.0650191, 'lng' => 101.4796140],
-            ['id' => 6,  'lat' => 3.0240840, 'lng' => 101.6111970],
-            ['id' => 7,  'lat' => 2.9856603, 'lng' => 101.5470875],
-            ['id' => 8,  'lat' => 3.0512123, 'lng' => 101.6205254],
-            ['id' => 9,  'lat' => 2.9374998, 'lng' => 101.8216629],
-            ['id' => 10, 'lat' => 3.0110989, 'lng' => 101.7423350],
-            ['id' => 11, 'lat' => 3.1500313, 'lng' => 101.4750852],
-            ['id' => 12, 'lat' => 3.0073770, 'lng' => 101.6157257],
-            ['id' => 13, 'lat' => 3.072392,  'lng' => 101.410973],
-        ]);
+        $jobs = DB::table('job_orders')
+            ->join('logsheets', 'logsheets.id', '=', 'job_orders.logsheet_id')
+            ->whereDate('logsheets.delivery_date', $today);
+
+        // One row per job first, then count. (COUNT(DISTINCT a, b) is MySQL-only, tests use SQLite.)
+        $byStatus = DB::query()
+            ->fromSub(
+                (clone $jobs)
+                    ->select('job_orders.status', 'job_orders.logsheet_id', 'job_orders.vbeln')
+                    ->distinct(),
+                'dos',
+            )
+            ->selectRaw('status, COUNT(*) AS total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $topReason = DB::query()
+            ->fromSub(
+                (clone $jobs)
+                    ->where('job_orders.status', 'failed')
+                    ->join('failed_reasons', 'failed_reasons.id', '=', 'job_orders.failed_reason_id')
+                    ->selectRaw("CASE WHEN failed_reasons.is_other = 1 THEN 'Others' ELSE failed_reasons.label END AS label, "
+                        .'job_orders.logsheet_id, job_orders.vbeln')
+                    ->distinct(),
+                'fails',
+            )
+            ->selectRaw('label, COUNT(*) AS total')
+            ->groupBy('label')
+            ->orderByDesc('total')
+            ->first();
+
+        return [
+            'jobs' => [
+                'delivered' => (int) ($byStatus['delivered'] ?? 0),
+                'failed' => (int) ($byStatus['failed'] ?? 0),
+                'cancelled' => (int) ($byStatus['cancelled'] ?? 0),
+                'pending' => (int) ($byStatus['pending'] ?? 0),
+            ],
+            'top_failed_reason' => $topReason?->label,
+            'need_logsheet' => Order::where('status', 'new')->distinct()->count('vbeln'),
+            'pins_to_review' => Location::whereNull('verified_at')->count(),
+        ];
     }
 
-    private function mapCenter(Collection $points): array
+    /**
+     * Today's load per truck, worked out like Reports › Truck utilisation:
+     * average m³ per logsheet ÷ truck capacity. Drafts are left out.
+     */
+    private function truckLoadToday($today): array
     {
-        if ($points->isEmpty()) {
-            return self::DEFAULT_CENTER;
+        $perLogsheet = DB::table('job_orders')
+            ->join('logsheets', 'logsheets.id', '=', 'job_orders.logsheet_id')
+            ->whereDate('logsheets.delivery_date', $today)
+            ->where('logsheets.status', '!=', 'draft')
+            ->selectRaw('logsheets.id, logsheets.vehicle_id, SUM(job_orders.volume) AS volume')
+            ->groupBy('logsheets.id', 'logsheets.vehicle_id');
+
+        $trucks = DB::query()
+            ->fromSub($perLogsheet, 'sheets')
+            ->join('vehicles', 'vehicles.id', '=', 'sheets.vehicle_id')
+            ->where('vehicles.capacity_cubic_meter', '>', 0)
+            ->selectRaw('vehicles.id, vehicles.plate_number, vehicles.capacity_cubic_meter AS capacity, '
+                .'COUNT(*) AS logsheets, AVG(sheets.volume) AS avg_volume')
+            ->groupBy('vehicles.id', 'vehicles.plate_number', 'vehicles.capacity_cubic_meter')
+            ->get()
+            ->map(fn ($row) => [
+                'id' => $row->id,
+                'plate_number' => $row->plate_number,
+                'logsheets' => (int) $row->logsheets,
+                'load' => round($row->avg_volume / $row->capacity * 100, 1),
+            ])
+            ->sortByDesc('load')
+            ->values();
+
+        $logsheets = $trucks->sum('logsheets');
+
+        return [
+            'trucks' => $trucks,
+            // every logsheet counts equally, like the report's "Avg load used"
+            'fleet_avg' => $logsheets > 0
+                ? round($trucks->sum(fn ($truck) => $truck['load'] * $truck['logsheets']) / $logsheets, 1)
+                : null,
+        ];
+    }
+
+    /**
+     * Delivered and failed jobs per day for the last 7 working days, today included.
+     * Working days come from Settings › General, like Reports › Delivery performance.
+     */
+    private function deliveriesByDay($today): array
+    {
+        $workingDays = Setting::get('general')['working_days'];
+
+        // 14 calendar days back always holds 7 working days (with 4+ working days a week)
+        $days = collect(CarbonPeriod::create($today->copy()->subDays(13), $today))
+            ->filter(fn ($day) => in_array($day->dayOfWeekIso, $workingDays, true))
+            ->map(fn ($day) => $day->toDateString())
+            ->slice(-7)
+            ->values();
+
+        if ($days->isEmpty()) {
+            return [];
         }
 
-        // Midpoint of the bounding box. Unlike a plain average, a cluster of
-        // vehicles in one spot won't drag the map away from an outlier.
-        return [
-            'lat' => ($points->min('lat') + $points->max('lat')) / 2,
-            'lng' => ($points->min('lng') + $points->max('lng')) / 2,
-        ];
+        // One row per job first, then count (same idea as todayStats)
+        $counts = DB::query()
+            ->fromSub(
+                DB::table('job_orders')
+                    ->join('logsheets', 'logsheets.id', '=', 'job_orders.logsheet_id')
+                    ->whereBetween('logsheets.delivery_date', [$days->first(), $days->last()])
+                    ->whereIn('job_orders.status', ['delivered', 'failed'])
+                    ->select('logsheets.delivery_date', 'job_orders.status', 'job_orders.logsheet_id', 'job_orders.vbeln')
+                    ->distinct(),
+                'dos',
+            )
+            ->selectRaw('delivery_date, status, COUNT(*) AS total')
+            ->groupBy('delivery_date', 'status')
+            ->get()
+            // e.g. "2026-12-23|delivered" => 168
+            ->mapWithKeys(fn ($row) => [$row->delivery_date.'|'.$row->status => (int) $row->total]);
+
+        return $days
+            ->map(fn (string $date) => [
+                'date' => $date,
+                'delivered' => $counts[$date.'|delivered'] ?? 0,
+                'failed' => $counts[$date.'|failed'] ?? 0,
+            ])
+            ->all();
     }
 }
