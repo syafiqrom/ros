@@ -2,6 +2,7 @@ import { Head, router, Link } from '@inertiajs/react';
 import { useEffect, useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
 import {
     index as logsheetRoute,
     edit as editLogsheet,
@@ -54,6 +55,7 @@ type Logsheet = {
     load_time: string | null;
     depart_time: string | null;
     total_volume?: number | string | null;
+    status: 'draft' | 'ready' | 'ongoing' | 'completed';
 };
 
 export type JobOrder = {
@@ -63,6 +65,7 @@ export type JobOrder = {
     order_id: number | null;
     order?: Order | null;
     volume?: number;
+    ordinal?: number | null;
 };
 
 type Props = {
@@ -73,6 +76,15 @@ type Props = {
     map_center: { lat: number; lng: number };
     pending_locations: number;
     missing_locations: number;
+};
+
+const statusStyles: Record<Logsheet['status'], string> = {
+    draft: 'bg-muted text-muted-foreground',
+    ready: 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
+    ongoing:
+        'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
+    completed:
+        'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300',
 };
 
 export default function AssignLogsheet({
@@ -154,6 +166,22 @@ export default function AssignLogsheet({
     const percent =
         capacity > 0 ? Math.min(100, Math.round((used / capacity) * 100)) : 0;
 
+    const [optimizing, setOptimizing] = useState(false);
+    const locked =
+        logsheet.status === 'ongoing' || logsheet.status === 'completed';
+
+    const optimizeRoute = () => {
+        router.post(
+            `/logsheets/${logsheet.id}/optimize`,
+            {},
+            {
+                preserveScroll: true,
+                onStart: () => setOptimizing(true),
+                onFinish: () => setOptimizing(false),
+            },
+        );
+    };
+
     useEffect(() => {
         if (!pending_locations) return;
 
@@ -176,7 +204,19 @@ export default function AssignLogsheet({
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
                 <div className="flex items-start justify-between gap-4">
                     <div className="grid">
-                        <h1 className="text-2xl font-bold">{logsheet.code}</h1>
+                        <div className="flex items-center gap-2">
+                            <h1 className="text-2xl font-bold">
+                                {logsheet.code}
+                            </h1>
+                            <Badge
+                                className={cn(
+                                    'capitalize',
+                                    statusStyles[logsheet.status],
+                                )}
+                            >
+                                {logsheet.status}
+                            </Badge>
+                        </div>
                         <p className="text-muted-foreground capitalize">
                             {formatDate(logsheet.delivery_date)} ·{' '}
                             {logsheet.batch} · {logsheet.vehicle?.plate_number}{' '}
@@ -241,11 +281,10 @@ export default function AssignLogsheet({
                                                 return (
                                                     <label
                                                         key={order.id}
-                                                        className={`flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/50 ${
-                                                            isSelected
-                                                                ? 'bg-muted/50'
-                                                                : ''
-                                                        }`}
+                                                        className={`flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/50 ${isSelected
+                                                            ? 'bg-muted/50'
+                                                            : ''
+                                                            }`}
                                                     >
                                                         <Checkbox
                                                             className="mt-1"
@@ -266,7 +305,7 @@ export default function AssignLogsheet({
                                                                 <span className="tabular-nums">
                                                                     {Number(
                                                                         order.volum ??
-                                                                            0,
+                                                                        0,
                                                                     ).toFixed(
                                                                         2,
                                                                     )}{' '}
@@ -355,6 +394,7 @@ export default function AssignLogsheet({
                                                         </span>
                                                     </div>
                                                     <div className="font-semibold">
+                                                        {job.ordinal ? `${job.ordinal}. ` : ''}
                                                         {job.order?.name}
                                                     </div>
                                                     <div className="text-xs text-muted-foreground">
@@ -368,7 +408,20 @@ export default function AssignLogsheet({
                             </ScrollArea>
 
                             <Field orientation="horizontal">
-                                <Button type="button">Optimize Route</Button>
+                                <Button
+                                    type="button"
+                                    onClick={optimizeRoute}
+                                    disabled={
+                                        optimizing ||
+                                        processing ||
+                                        locked ||
+                                        jobs_in_logsheet.length === 0
+                                    }
+                                >
+                                    {optimizing
+                                        ? 'Optimizing...'
+                                        : 'Optimize Route'}
+                                </Button>
                             </Field>
                         </CardContent>
                     </Card>

@@ -71,7 +71,7 @@ export const getColumns = (importId: string | null) =>
                         row.original.id,
                         importId ? { query: { import: importId } } : undefined,
                     )}
-                    className="block max-w-xs whitespace-normal break-words font-medium hover:underline"
+                    className="block max-w-xs font-medium break-words whitespace-normal hover:underline"
                 >
                     {row.original.name}
                 </Link>

@@ -42,7 +42,7 @@ class ImportOrders implements ShouldQueue
             $data = $this->normalize($row);
 
             if ($this->invalidReason($data) === null) {
-                $hash = $this->hashFor($data);
+                $hash = $this->hashFor($data, $this->hashExtras($row));
 
                 if (! isset($seen[$hash])) {
                     $seen[$hash] = true;

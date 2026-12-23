@@ -44,6 +44,8 @@ Route::middleware(['auth'])->group(function () {
     Route::put('logsheets/{logsheet}', [LogsheetController::class, 'update'])->name('logsheets.update');
     Route::get('logsheets/{logsheet}', [LogsheetController::class, 'show'])->name('logsheets.show');
     Route::get('logsheets/{logsheet}/assign', [LogsheetController::class, 'assign'])->name('logsheets.assign');
+    Route::post('logsheets/{logsheet}/optimize', [LogsheetController::class, 'optimize'])
+        ->name('logsheets.optimize');
     Route::post('logsheets/{logsheet}/joborders', [JobOrderController::class, 'store'])->name('logsheets.joborders.store');
     Route::get('joborders', [JobOrderController::class, 'index'])->name('joborders.index');
     Route::get('joborders/create', [JobOrderController::class, 'create'])->name('joborders.create');

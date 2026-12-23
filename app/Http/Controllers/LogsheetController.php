@@ -178,6 +178,9 @@ class LogsheetController extends Controller
 
         $jobs_in_logsheet = JobOrder::with('order')
             ->where('logsheet_id', $logsheet->id)
+            ->orderByRaw('ordinal IS NULL') // new jobs go to the bottom
+            ->orderBy('ordinal')
+            ->orderBy('id')
             ->get()
             ->groupBy('vbeln')
             ->map(function ($rows) {
@@ -210,6 +213,37 @@ class LogsheetController extends Controller
             'job_locations' => $locations,
             'map_center' => $this->mapCenter($locations),
         ]);
+    }
+
+    public function optimize(Request $request, Logsheet $logsheet): RedirectResponse
+    {
+        abort_unless($request->user()->can('manage-deliveries'), 403);
+
+        // Don't pull an ongoing/completed sheet back to ready, or ready an empty one
+        if (! in_array($logsheet->status, ['draft', 'ready'], true) || ! $logsheet->jobOrders()->exists()) {
+            return back()->with('flash', ['banner' => 'This logsheet cannot be optimized.']);
+        }
+
+        // TODO: Route optimzation
+        DB::transaction(function () use ($logsheet) {
+            // One drop per DO, sorted by addr1 then addr2
+            $drops = $logsheet->jobOrders()
+                ->with('order:id,addr1,addr2')
+                ->orderBy('id')
+                ->get()
+                ->groupBy('vbeln')
+                ->sort(fn ($a, $b) => strnatcasecmp($a->first()->order?->addr1 ?? '', $b->first()->order?->addr1 ?? '')
+                    ?: strnatcasecmp($a->first()->order?->addr2 ?? '', $b->first()->order?->addr2 ?? ''))
+                ->values();
+
+            foreach ($drops as $index => $rows) {
+                JobOrder::whereKey($rows->pluck('id'))->update(['ordinal' => $index + 1]);
+            }
+
+            $logsheet->update(['status' => 'ready']);
+        });
+
+        return back()->with('flash', ['banner' => 'Logsheet is now ready.']);
     }
 
     /** @return array<string, mixed> */
