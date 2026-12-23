@@ -178,6 +178,9 @@ class LogsheetController extends Controller
 
         $jobs_in_logsheet = JobOrder::with('order')
             ->where('logsheet_id', $logsheet->id)
+            ->orderByRaw('ordinal IS NULL') // new jobs go to the bottom
+            ->orderBy('ordinal')
+            ->orderBy('id')
             ->get()
             ->groupBy('vbeln')
             ->map(function ($rows) {
@@ -221,9 +224,24 @@ class LogsheetController extends Controller
             return back()->with('flash', ['banner' => 'This logsheet cannot be optimized.']);
         }
 
-        // TODO: route optimization logic goes here
+        // TODO: Route optimzation
+        DB::transaction(function () use ($logsheet) {
+            // One drop per DO, sorted by addr1 then addr2
+            $drops = $logsheet->jobOrders()
+                ->with('order:id,addr1,addr2')
+                ->orderBy('id')
+                ->get()
+                ->groupBy('vbeln')
+                ->sort(fn ($a, $b) => strnatcasecmp($a->first()->order?->addr1 ?? '', $b->first()->order?->addr1 ?? '')
+                    ?: strnatcasecmp($a->first()->order?->addr2 ?? '', $b->first()->order?->addr2 ?? ''))
+                ->values();
 
-        $logsheet->update(['status' => 'ready']);
+            foreach ($drops as $index => $rows) {
+                JobOrder::whereKey($rows->pluck('id'))->update(['ordinal' => $index + 1]);
+            }
+
+            $logsheet->update(['status' => 'ready']);
+        });
 
         return back()->with('flash', ['banner' => 'Logsheet is now ready.']);
     }
