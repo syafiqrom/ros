@@ -232,8 +232,8 @@ class LogsheetController extends Controller
                 ->orderBy('id')
                 ->get()
                 ->groupBy('vbeln')
-                ->sort(fn ($a, $b) => strnatcasecmp($a->first()->order?->addr1 ?? '', $b->first()->order?->addr1 ?? '')
-                    ?: strnatcasecmp($a->first()->order?->addr2 ?? '', $b->first()->order?->addr2 ?? ''))
+                ->sort(fn ($a, $b) => strnatcasecmp($a->first()->order->addr1 ?? '', $b->first()->order->addr1 ?? '')
+                    ?: strnatcasecmp($a->first()->order->addr2 ?? '', $b->first()->order->addr2 ?? ''))
                 ->values();
 
             foreach ($drops as $index => $rows) {
