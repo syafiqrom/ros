@@ -98,6 +98,13 @@ class JobOrderController extends Controller
                 $order->update(['status' => 'assigned']);
             }
 
+            // New jobs make the optimized route outdated
+            if ($orders->isNotEmpty()) {
+                Logsheet::whereKey($logsheet->id)
+                    ->where('status', 'ready')
+                    ->update(['status' => 'draft']);
+            }
+
             return $orders->unique('vbeln')->count();
         });
 

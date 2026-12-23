@@ -212,6 +212,22 @@ class LogsheetController extends Controller
         ]);
     }
 
+    public function optimize(Request $request, Logsheet $logsheet): RedirectResponse
+    {
+        abort_unless($request->user()->can('manage-deliveries'), 403);
+
+        // Don't pull an ongoing/completed sheet back to ready, or ready an empty one
+        if (! in_array($logsheet->status, ['draft', 'ready'], true) || ! $logsheet->jobOrders()->exists()) {
+            return back()->with('flash', ['banner' => 'This logsheet cannot be optimized.']);
+        }
+
+        // TODO: route optimization logic goes here
+
+        $logsheet->update(['status' => 'ready']);
+
+        return back()->with('flash', ['banner' => 'Logsheet is now ready.']);
+    }
+
     /** @return array<string, mixed> */
     private function rules(?Logsheet $logsheet = null): array
     {

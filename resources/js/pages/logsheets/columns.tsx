@@ -3,7 +3,7 @@
 import { createColumnHelper } from '@tanstack/react-table';
 import type { ComponentProps } from 'react';
 import { Badge } from '@/components/reui/badge';
-import { EllipsisVertical, Plus } from 'lucide-react';
+import { Pen, Plus } from 'lucide-react';
 import { Link } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { formatDate, formatTime } from '@/lib/format';
@@ -166,14 +166,14 @@ export const columns = columnHelper.columns([
                                 <Plus />
                                 Add order
                             </Button>
+
                             <Button
-                                variant="ghost"
-                                size="icon"
-                                title="Edit logsheet"
-                                aria-label="Edit logsheet"
+                                variant="outline"
+                                size="sm"
                                 render={<Link href={edit(logsheet.id)} />}
                             >
-                                <EllipsisVertical />
+                                <Pen />
+                                Edit order
                             </Button>
                         </>
                     )}
