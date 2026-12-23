@@ -281,10 +281,11 @@ export default function AssignLogsheet({
                                                 return (
                                                     <label
                                                         key={order.id}
-                                                        className={`flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/50 ${isSelected
-                                                            ? 'bg-muted/50'
-                                                            : ''
-                                                            }`}
+                                                        className={`flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-muted/50 ${
+                                                            isSelected
+                                                                ? 'bg-muted/50'
+                                                                : ''
+                                                        }`}
                                                     >
                                                         <Checkbox
                                                             className="mt-1"
@@ -305,7 +306,7 @@ export default function AssignLogsheet({
                                                                 <span className="tabular-nums">
                                                                     {Number(
                                                                         order.volum ??
-                                                                        0,
+                                                                            0,
                                                                     ).toFixed(
                                                                         2,
                                                                     )}{' '}
@@ -394,7 +395,9 @@ export default function AssignLogsheet({
                                                         </span>
                                                     </div>
                                                     <div className="font-semibold">
-                                                        {job.ordinal ? `${job.ordinal}. ` : ''}
+                                                        {job.ordinal
+                                                            ? `${job.ordinal}. `
+                                                            : ''}
                                                         {job.order?.name}
                                                     </div>
                                                     <div className="text-xs text-muted-foreground">
