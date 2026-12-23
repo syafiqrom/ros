@@ -173,7 +173,7 @@ export const columns = columnHelper.columns([
                                 render={<Link href={edit(logsheet.id)} />}
                             >
                                 <Pen />
-                                Edit order
+                                Edit logsheet
                             </Button>
                         </>
                     )}

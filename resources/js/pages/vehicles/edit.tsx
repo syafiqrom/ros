@@ -48,12 +48,12 @@ export default function EditVehicle({ vehicle }: { vehicle: Vehicle }) {
 
     return (
         <>
-            <Head title="Edit Vehicle" />
+            <Head title="Edit Truck" />
             <div className="w-full max-w-md p-4">
                 <form onSubmit={submit}>
                     <FieldGroup>
                         <FieldSet>
-                            <FieldLegend>Edit Vehicle</FieldLegend>
+                            <FieldLegend>Edit Truck</FieldLegend>
                             <FieldDescription>
                                 Update the details of this vehicle
                             </FieldDescription>
@@ -297,7 +297,7 @@ export default function EditVehicle({ vehicle }: { vehicle: Vehicle }) {
 
 EditVehicle.layout = {
     breadcrumbs: [
-        { title: 'Vehicles', href: vehiclesIndex() },
+        { title: 'Trucks', href: vehiclesIndex() },
         { title: 'Edit', href: '#' },
     ],
 };

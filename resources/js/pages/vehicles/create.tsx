@@ -45,14 +45,14 @@ export default function CreateVehicle() {
 
     return (
         <>
-            <Head title="Add Vehicle" />
+            <Head title="Add Truck" />
             <div className="w-full max-w-md p-4">
                 <form onSubmit={submit}>
                     <FieldGroup>
                         <FieldSet>
-                            <FieldLegend>Add Vehicle</FieldLegend>
+                            <FieldLegend>Add Truck</FieldLegend>
                             <FieldDescription>
-                                Enter the details of the new vehicle
+                                Enter the details of the new truck
                             </FieldDescription>
                             <FieldGroup>
                                 <Field data-invalid={!!errors.plate_number}>
@@ -279,7 +279,7 @@ export default function CreateVehicle() {
 
                         <Field orientation="horizontal">
                             <Button type="submit" disabled={processing}>
-                                {processing ? 'Adding...' : 'Add Vehicle'}
+                                {processing ? 'Adding...' : 'Add Truck'}
                             </Button>
                             <Button
                                 type="button"
@@ -298,7 +298,7 @@ export default function CreateVehicle() {
 
 CreateVehicle.layout = {
     breadcrumbs: [
-        { title: 'Vehicles', href: vehiclesIndex() },
+        { title: 'Trucks', href: vehiclesIndex() },
         { title: 'Add', href: '/vehicles/create' },
     ],
 };

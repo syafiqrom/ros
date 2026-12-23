@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Plus } from 'lucide-react';
 
 VehiclesPage.layout = {
-    breadcrumbs: [{ title: 'Vehicles', href: vehiclesRoute() }],
+    breadcrumbs: [{ title: 'Trucks', href: vehiclesRoute() }],
 };
 
 export default function VehiclesPage({ vehicles }: { vehicles: Vehicle[] }) {
@@ -21,11 +21,11 @@ export default function VehiclesPage({ vehicles }: { vehicles: Vehicle[] }) {
 
     return (
         <>
-            <Head title="Vehicles" />
+            <Head title="Trucks" />
             <div className="flex h-full flex-1 flex-col gap-4 p-4">
                 <div className="flex items-start justify-between gap-4">
                     <div className="grid">
-                        <h1 className="text-2xl font-bold">Vehicles</h1>
+                        <h1 className="text-2xl font-bold">Trucks</h1>
                         <p className="text-muted-foreground">
                             Manage all trucks and their statuses.
                         </p>

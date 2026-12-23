@@ -263,7 +263,7 @@ export default function EditLocation({
                             <FieldSeparator />
 
                             <FieldSet>
-                                <FieldLegend>Delivery Note</FieldLegend>
+                                <FieldLegend>Note to driver</FieldLegend>
                                 <FieldDescription>
                                     Shown to the driver. For example the gate to
                                     use, loading bay, or call before arriving.
@@ -273,7 +273,7 @@ export default function EditLocation({
                                         htmlFor="delivery_note"
                                         className="sr-only"
                                     >
-                                        Delivery Note
+                                        Note to driver
                                     </FieldLabel>
                                     <Textarea
                                         id="delivery_note"
