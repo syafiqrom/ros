@@ -15,6 +15,7 @@ import { StatCard } from '@/components/stat-card';
 import { TodaysDrops } from './dashboard/todays-drops';
 import { TruckLoad, type TruckLoadData } from './dashboard/truck-load';
 import { DeliveriesByDay, type DayRow } from './dashboard/deliveries-by-day';
+import { ActiveJobs, type ActiveJobsData } from './dashboard/active-jobs';
 
 type TodayStats = {
     jobs: {
@@ -35,6 +36,7 @@ type DashboardProps = {
     today: TodayStats;
     truck_load: TruckLoadData;
     deliveries_by_day: DayRow[];
+    active_jobs: ActiveJobsData;
 };
 
 export default function Dashboard({
@@ -44,6 +46,7 @@ export default function Dashboard({
     today,
     truck_load,
     deliveries_by_day,
+    active_jobs,
 }: DashboardProps) {
     const { jobs } = today;
     const jobsTotal =
@@ -106,9 +109,9 @@ export default function Dashboard({
                         icon={MapPin}
                     />
                 </div>
-                {/* TODO: Active jobs */}
+                {/* Active jobs | Today's drops */}
                 <div className="grid gap-4 lg:grid-cols-5">
-                    <div className="min-h-80 rounded-xl border border-dashed lg:col-span-3" />
+                    <ActiveJobs data={active_jobs} className="lg:col-span-3" />
                     <TodaysDrops jobs={today.jobs} className="lg:col-span-2" />
                 </div>
 

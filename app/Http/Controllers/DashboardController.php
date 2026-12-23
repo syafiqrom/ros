@@ -19,9 +19,6 @@ class DashboardController extends Controller
         $now = now();
         $today = today();
 
-        // Before 12pm: morning batch. From 12pm onwards: afternoon batch.
-        $batch = $now->hour < 12 ? 'morning' : 'afternoon';
-
         return Inertia::render('dashboard', [
             'name' => $request->user()->name,
             'day' => $now->format('l'),
@@ -29,33 +26,55 @@ class DashboardController extends Controller
             'today' => $this->todayStats($today),
             'truck_load' => $this->truckLoadToday($today),
             'deliveries_by_day' => $this->deliveriesByDay($today),
-
-            'ongoing_logsheets' => $this->ongoingLogsheets($today, $batch),
+            'active_jobs' => $this->activeJobs($today),
         ]);
     }
 
-    private function ongoingLogsheets($date, string $batch)
+    /**
+     * Today's ongoing logsheets, with one status per drop for the strip.
+     */
+    private function activeJobs($today): array
     {
-        return Logsheet::with('vehicle:id,plate_number')
-            ->select('id', 'code', 'delivery_date', 'batch', 'zone', 'vehicle_id', 'status')
-            ->withCount([
-                'jobOrders as job_count',
-                'jobOrders as job_completed' => fn ($q) => $q->where('status', 'completed'),
-            ])
-            ->whereDate('delivery_date', $date)
-            ->where('batch', $batch)
+        $logsheets = Logsheet::with([
+            'vehicle:id,plate_number',
+            'jobOrders' => fn ($query) => $query
+                ->select('id', 'logsheet_id', 'vbeln', 'status', 'start_time', 'end_time', 'ordinal')
+                ->orderByRaw('ordinal IS NULL')
+                ->orderBy('ordinal')
+                ->orderBy('id'),
+        ])
+            ->select('id', 'code', 'zone', 'vehicle_id')
+            ->whereDate('delivery_date', $today)
+            ->where('status', 'ongoing')
+            ->orderBy('code')
             ->get()
-            ->map(fn (Logsheet $l) => [
-                'id' => $l->id,
-                'code' => $l->code,
-                'delivery_date' => $l->delivery_date->format('d M Y'),
-                'batch' => $l->batch,
-                'zone' => $l->zone,
-                'plate_number' => $l->vehicle?->plate_number,
-                'job_completed' => $l->job_completed,
-                'job_count' => $l->job_count,
-                'status' => $l->status,
-            ]);
+            ->map(function (Logsheet $logsheet) {
+                // One box per DO in drop order. "current" = started but not finished yet.
+                $drops = $logsheet->jobOrders
+                    ->groupBy('vbeln')
+                    ->map(function ($rows) {
+                        $job = $rows->first();
+
+                        return $job->status === 'pending' && $job->start_time && ! $job->end_time
+                            ? 'current'
+                            : $job->status;
+                    })
+                    ->values();
+
+                return [
+                    'id' => $logsheet->id,
+                    'code' => $logsheet->code,
+                    'plate_number' => $logsheet->vehicle?->plate_number,
+                    'zone' => $logsheet->zone,
+                    'drops' => $drops,
+                    'done' => $drops->reject(fn ($status) => in_array($status, ['pending', 'current'], true))->count(),
+                ];
+            });
+
+        return [
+            'logsheets' => $logsheets->take(5)->values(),
+            'running' => $logsheets->count(),
+        ];
     }
 
     /**
