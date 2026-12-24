@@ -10,17 +10,31 @@ class Order extends Model
 {
     protected $fillable = [
         'vbeln',
+        'wadat',
         'pdate',
+        'ptime',
+        'soldto',
+        'sname',
         'name',
         'addr1',
         'addr2',
         'city',
+        'pernr',
         'region',
         'tzone',
-        'location_id',
+        'lgort',
+        'werks',
+        'vstel',
+        'vkbur',
+        'spart',
+        'posnr',
+        'matnr',
+        'desc',
+        'lfimg',
         'volum',
-        'status',
         'row_hash',
+        'status',
+        'location_id',
     ];
 
     /** @return HasOne<JobOrder, $this> */

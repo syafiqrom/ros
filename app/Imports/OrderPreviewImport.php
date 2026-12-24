@@ -102,13 +102,20 @@ class OrderPreviewImport
         return $hashes->diff($known)->count();
     }
 
-    public function displayRows(int $limit = 500): array
+    public function displayRows(): array
     {
         return array_map(fn ($r) => [
-            'row' => $r['row'], 'vbeln' => $r['vbeln'], 'name' => $r['name'],
-            'city' => $r['data']['city'], 'tzone' => $r['data']['tzone'],
-            'volum' => $r['data']['volum'], 'pdate' => $r['data']['pdate'],
-        ], array_slice($this->new, 0, $limit));
+            'row' => $r['row'],
+            'vbeln' => $r['vbeln'],
+            'sname' => $r['data']['sname'],
+            'name' => $r['name'],
+            'tzone' => $r['data']['tzone'],
+            'addr1' => $r['data']['addr1'],
+            'addr2' => $r['data']['addr2'],
+            'desc' => $r['data']['desc'],
+            'volum' => $r['data']['volum'],
+            'pdate' => $r['data']['pdate'],
+        ], $this->new);
     }
 
     public function parse(string $absolutePath): void
@@ -132,7 +139,7 @@ class OrderPreviewImport
                 continue;
             }
 
-            $hash = $this->hashFor($data, $this->hashExtras($row));
+            $hash = $this->hashFor($data);
             if (isset($this->seen[$hash])) {
                 $this->skipped[] = $base + ['type' => 'duplicate', 'reason' => 'Repeated earlier in this file'];
 

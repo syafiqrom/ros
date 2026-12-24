@@ -8,11 +8,14 @@ import { type DataTableFeatures } from '@/components/ui/data-table-features';
 export type NewRow = {
     row: number;
     vbeln: string;
+    sname: string | null;
     name: string;
-    city: string | null;
     tzone: string;
     volum: string;
     pdate: string;
+    addr1: string | null;
+    addr2: string | null;
+    desc: string | null;
 };
 
 export type SkippedRow = {
@@ -54,6 +57,14 @@ export const newColumns = newHelper.columns([
         header: 'DO Number',
         cell: ({ getValue }) => mono(getValue()),
     }),
+    newHelper.accessor('sname', {
+        header: 'SName',
+        cell: ({ getValue }) => (
+            <div className="max-w-[200px] break-words whitespace-normal">
+                {getValue()}
+            </div>
+        ),
+    }),
     newHelper.accessor('name', {
         header: 'Name',
         cell: ({ getValue }) => (
@@ -62,9 +73,22 @@ export const newColumns = newHelper.columns([
             </div>
         ),
     }),
-    newHelper.accessor('city', {
-        header: 'City',
-        cell: ({ getValue }) => getValue() ?? '—',
+    newHelper.accessor((r) => [r.addr1, r.addr2].filter(Boolean).join(', '), {
+        id: 'address',
+        header: 'Address',
+        cell: ({ getValue }) => (
+            <div className="max-w-[240px] break-words whitespace-normal">
+                {getValue() || '—'}
+            </div>
+        ),
+    }),
+    newHelper.accessor('desc', {
+        header: 'Item',
+        cell: ({ getValue }) => (
+            <div className="max-w-[200px] break-words whitespace-normal">
+                {getValue() ?? '—'}
+            </div>
+        ),
     }),
     newHelper.accessor('tzone', {
         header: 'Zone',
@@ -73,7 +97,7 @@ export const newColumns = newHelper.columns([
             return value ? <Badge variant="secondary">{value}</Badge> : null;
         },
     }),
-    newHelper.accessor('volum', { header: 'Volume (m³)' }),
+    newHelper.accessor('volum', { header: 'M3' }),
     newHelper.accessor('pdate', { header: 'P Date' }),
 ]);
 

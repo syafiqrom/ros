@@ -8,6 +8,8 @@ use PhpOffice\PhpSpreadsheet\Shared\Date;
 trait ParsesOrderRows
 {
     /**
+     * Every column here is stored. All except tzone are also part of the duplicate hash.
+     *
      * @param  array<int|string, mixed>  $row
      * @return array<string, mixed>
      */
@@ -15,38 +17,38 @@ trait ParsesOrderRows
     {
         return [
             'vbeln' => $this->str($row['vbeln'] ?? null),
+            'wadat' => $this->str($row['wadat'] ?? null),
             'pdate' => $this->date($row['pdate'] ?? null, 'Y-m-d'),
+            'ptime' => $this->str($row['ptime'] ?? null),
+            'soldto' => $this->str($row['soldto'] ?? null),
+            'sname' => $this->str($row['sname'] ?? null),
             'name' => $this->str($row['name'] ?? null),
             'addr1' => $this->str($row['addr1'] ?? null),
             'addr2' => $this->str($row['addr2'] ?? null),
             'city' => $this->str($row['city'] ?? null),
+            'pernr' => $this->str($row['pernr'] ?? null),
             'region' => $this->str($row['region'] ?? null),
             'tzone' => $this->str($row['tzone'] ?? null),
-            'volum' => $this->num($row['volum'] ?? null),
-        ];
-    }
-
-    /** Columns that only affect the duplicate hash and are never stored. */
-    protected function hashExtras(array $row): array
-    {
-        return array_filter([
-            'wadat' => $this->str($row['wadat'] ?? null),
-            'ptime' => $this->str($row['ptime'] ?? null),
-            'pernr' => $this->str($row['pernr'] ?? null),
             'lgort' => $this->str($row['lgort'] ?? null),
             'werks' => $this->str($row['werks'] ?? null),
             'vstel' => $this->str($row['vstel'] ?? null),
             'vkbur' => $this->str($row['vkbur'] ?? null),
+            'spart' => $this->str($row['spart'] ?? null),
             'posnr' => $this->str($row['posnr'] ?? null),
             'matnr' => $this->str($row['matnr'] ?? null),
             'desc' => $this->str($row['desc'] ?? null),
             'lfimg' => $this->str($row['lfimg'] ?? null),
-        ], fn ($v) => $v !== null);
+            'volum' => $this->num($row['volum'] ?? null),
+        ];
     }
 
-    protected function hashFor(array $data, array $extra = []): string
+    protected function hashFor(array $data): string
     {
-        return sha1(json_encode($data + $extra));
+        // unset tzone because it is not part of the duplicate hash
+        // imported excel may have changes/mistake on the zone code
+        unset($data['tzone']);
+
+        return sha1(json_encode($data));
     }
 
     /** [type, reason] or null if the row is fine */
