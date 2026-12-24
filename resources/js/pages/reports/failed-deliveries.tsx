@@ -1,5 +1,14 @@
+import { Button } from '@/components/ui/button';
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from '@/components/ui/table';
 import { Head } from '@inertiajs/react';
-import { CircleAlert, CircleX, Percent, Search, Users } from 'lucide-react';
+import { CircleAlert, CircleX, Percent, Search, Users, X } from 'lucide-react';
 import { StatCard } from '@/components/stat-card';
 import { Bar, BarChart, LabelList, XAxis, YAxis } from 'recharts';
 import type { LabelProps } from 'recharts';
@@ -17,16 +26,17 @@ import {
     ChartTooltipContent,
 } from '@/components/ui/chart';
 import type { ChartConfig } from '@/components/ui/chart';
-import { formatPercent } from '@/lib/format';
+import { formatDate, formatPercent } from '@/lib/format';
 import { formatRange } from '@/components/report-filters';
 import { DataTable } from '@/components/ui/data-table';
 import { failedColumns } from './columns-failed';
 import { failedDeliveries } from '@/routes/reports';
 import type { FailedDeliveriesProps } from './types';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
     InputGroup,
     InputGroupAddon,
+    InputGroupButton,
     InputGroupInput,
 } from '@/components/ui/input-group';
 
@@ -54,10 +64,39 @@ export default function FailedDeliveries({
     const topReason = byReason[0] ?? null;
     const reasonData = byReason.map((reason) => ({
         ...reason,
-        summary: `${reason.count} · ${formatPercent(share(reason.count))}`,
+        summary: formatPercent(share(reason.count)),
     }));
 
     const [search, setSearch] = useState('');
+    const [showRepeat, setShowRepeat] = useState(false);
+    const failedDosRef = useRef<HTMLDivElement>(null);
+
+    // Click a customer: show only their failed DOs below. Click again to clear.
+    const pickCustomer = (customer: string) => {
+        if (search === customer) {
+            setSearch('');
+            return;
+        }
+
+        setSearch(customer);
+        failedDosRef.current?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+        });
+    };
+
+    // Hiding the customer list also removes the customer filter it set
+    const toggleRepeat = () => {
+        if (
+            showRepeat &&
+            repeatCustomers.some((row) => row.customer === search)
+        ) {
+            setSearch('');
+        }
+
+        setShowRepeat(!showRepeat);
+    };
+
     const query = search.trim().toLowerCase();
 
     const visibleJobs =
@@ -100,13 +139,26 @@ export default function FailedDeliveries({
                 />
                 <StatCard
                     label="Repeat-failure customers"
-                    value={repeatCustomers.toLocaleString()}
+                    value={repeatCustomers.length.toLocaleString()}
                     note="2 or more failed DOs this period"
                     icon={Users}
+                    action={
+                        repeatCustomers.length > 0 && (
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={toggleRepeat}
+                            >
+                                {showRepeat
+                                    ? 'Hide customers'
+                                    : 'View customers'}
+                            </Button>
+                        )
+                    }
                 />
             </div>
 
-            <div className="grid gap-4">
+            <div className={`grid gap-4 ${showRepeat ? 'lg:grid-cols-2' : ''}`}>
                 {/* Failures by reason */}
                 <Card>
                     <CardHeader>
@@ -126,7 +178,7 @@ export default function FailedDeliveries({
                                 data={reasonData}
                                 layout="vertical"
                                 barSize={12}
-                                margin={{ top: 0, right: 72, left: 0 }}
+                                margin={{ top: 0, right: 48, left: 0 }}
                             >
                                 <YAxis dataKey="label" type="category" hide />
                                 <XAxis dataKey="count" type="number" hide />
@@ -158,31 +210,94 @@ export default function FailedDeliveries({
                     </CardContent>
                 </Card>
 
-                {/* Failed DOs */}
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Failed DOs</CardTitle>
-                        <CardDescription>
-                            {formatRange(filters)} · newest first
-                        </CardDescription>
-                        <CardAction>
-                            <InputGroup className="w-44 sm:w-56">
-                                <InputGroupAddon>
-                                    <Search />
-                                </InputGroupAddon>
-                                <InputGroupInput
-                                    placeholder="Search"
-                                    value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
-                                />
-                            </InputGroup>
-                        </CardAction>
-                    </CardHeader>
-                    <CardContent>
-                        <DataTable columns={failedColumns} data={visibleJobs} />
-                    </CardContent>
-                </Card>
+                {/* Repeat-failure customers */}
+                {showRepeat && (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Repeat-failure customers</CardTitle>
+                            <CardDescription>
+                                {formatRange(filters)} · click a customer to see
+                                their DOs
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent className="max-h-96 overflow-y-auto">
+                            <Table>
+                                <TableHeader>
+                                    <TableRow>
+                                        <TableHead>Customer</TableHead>
+                                        <TableHead className="text-right">
+                                            Failed DOs
+                                        </TableHead>
+                                        <TableHead>Last failed</TableHead>
+                                    </TableRow>
+                                </TableHeader>
+                                <TableBody>
+                                    {repeatCustomers.map((row) => (
+                                        <TableRow
+                                            key={row.customer}
+                                            onClick={() =>
+                                                pickCustomer(row.customer)
+                                            }
+                                            data-state={
+                                                search === row.customer
+                                                    ? 'selected'
+                                                    : undefined
+                                            }
+                                            className="cursor-pointer"
+                                        >
+                                            <TableCell className="max-w-64 truncate">
+                                                {row.customer}
+                                            </TableCell>
+                                            <TableCell className="text-right tabular-nums">
+                                                {row.failed_dos}
+                                            </TableCell>
+                                            <TableCell>
+                                                {formatDate(row.last_failed)}
+                                            </TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
+                        </CardContent>
+                    </Card>
+                )}
             </div>
+
+            {/* Failed DOs */}
+            <Card ref={failedDosRef} className="scroll-mt-4">
+                <CardHeader>
+                    <CardTitle>Failed DOs</CardTitle>
+                    <CardDescription>
+                        {formatRange(filters)} · newest first
+                    </CardDescription>
+                    <CardAction>
+                        <InputGroup className="w-44 sm:w-56">
+                            <InputGroupAddon>
+                                <Search />
+                            </InputGroupAddon>
+                            <InputGroupInput
+                                placeholder="Search"
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                            />
+                            {search !== '' && (
+                                <InputGroupAddon align="inline-end">
+                                    <InputGroupButton
+                                        size="icon-xs"
+                                        aria-label="Clear search"
+                                        onClick={() => setSearch('')}
+                                    >
+                                        <X />
+                                    </InputGroupButton>
+                                </InputGroupAddon>
+                            )}
+                        </InputGroup>
+                    </CardAction>
+                </CardHeader>
+                <CardContent>
+                    <DataTable columns={failedColumns} data={visibleJobs} />
+                </CardContent>
+            </Card>
         </>
     );
 }

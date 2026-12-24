@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import {
     Card,
@@ -12,11 +13,13 @@ export function StatCard({
     value,
     note,
     icon: Icon,
+    action,
 }: {
     label: string;
     value: string;
     note: string;
     icon: LucideIcon;
+    action?: ReactNode;
 }) {
     return (
         <Card size="sm">
@@ -31,6 +34,7 @@ export function StatCard({
                     {value}
                 </div>
                 <CardDescription>{note}</CardDescription>
+                {action && <div className="mt-3">{action}</div>}
             </CardContent>
         </Card>
     );

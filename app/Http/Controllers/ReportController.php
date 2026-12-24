@@ -165,17 +165,20 @@ class ReportController extends Controller
                 'count' => (int) $row->total,
             ]);
 
-        // customer with 2 or more failed DOs in this period
-        $repeatCustomers = DB::query()
-            ->fromSub(
-                (clone $failed)
-                    ->join('orders', 'orders.id', '=', 'job_orders.order_id')
-                    ->select('orders.name')
-                    ->groupBy('orders.name')
-                    ->havingRaw('COUNT(*) >= 2'),
-                'repeat_customers',
-            )
-            ->count();
+        // customers with 2 or more failed DOs in this period, most failures first
+        $repeatCustomers = (clone $failed)
+            ->join('orders', 'orders.id', '=', 'job_orders.order_id')
+            ->selectRaw('orders.name AS customer, COUNT(DISTINCT job_orders.vbeln) AS failed_dos, MAX(logsheets.delivery_date) AS last_failed')
+            ->groupBy('orders.name')
+            ->havingRaw('COUNT(DISTINCT job_orders.vbeln) >= 2')
+            ->orderByDesc('failed_dos')
+            ->orderBy('orders.name')
+            ->get()
+            ->map(fn ($row) => [
+                'customer' => $row->customer,
+                'failed_dos' => (int) $row->failed_dos,
+                'last_failed' => $row->last_failed,
+            ]);
 
         // failed DOs list: failed only and max 31 days, so small enough to send in full
         $failedJobs = (clone $failed)

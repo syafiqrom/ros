@@ -30,7 +30,7 @@ class FailedDeliveriesExport implements Export, WithMultipleSheets
             ['Failed', $failed],
             ['Jobs completed', $completed],
             ['Failure rate', $completed > 0 ? round($failed / $completed * 100, 1).'%' : '-'],
-            ['Repeat customers (2+ failed DOs)', $this->data['repeatCustomers']],
+            ['Repeat customers (2+ failed DOs)', count($this->data['repeatCustomers'])],
         ];
 
         // share of all failures, as a fraction (0.25) so Excel shows 25%

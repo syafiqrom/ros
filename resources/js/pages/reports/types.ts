@@ -33,10 +33,16 @@ export type FailedJobRow = {
     truck: string;
 };
 
+export type RepeatCustomerRow = {
+    customer: string;
+    failed_dos: number;
+    last_failed: string;
+};
+
 export type FailedDeliveriesProps = ReportFilterOptions & {
     totals: { failed: number; completed: number };
     byReason: ReasonRow[];
-    repeatCustomers: number;
+    repeatCustomers: RepeatCustomerRow[];
     failedJobs: FailedJobRow[];
 };
 
