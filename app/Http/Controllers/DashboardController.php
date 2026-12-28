@@ -35,41 +35,7 @@ class DashboardController extends Controller
      */
     private function activeJobs($today): array
     {
-        $logsheets = Logsheet::with([
-            'vehicle:id,plate_number',
-            'jobOrders' => fn ($query) => $query
-                ->select('id', 'logsheet_id', 'vbeln', 'status', 'start_time', 'end_time', 'ordinal')
-                ->orderByRaw('ordinal IS NULL')
-                ->orderBy('ordinal')
-                ->orderBy('id'),
-        ])
-            ->select('id', 'code', 'zone', 'vehicle_id')
-            ->whereDate('delivery_date', $today)
-            ->where('status', 'ongoing')
-            ->orderBy('code')
-            ->get()
-            ->map(function (Logsheet $logsheet) {
-                // One box per DO in drop order. "current" = started but not finished yet.
-                $drops = $logsheet->jobOrders
-                    ->groupBy('vbeln')
-                    ->map(function ($rows) {
-                        $job = $rows->first();
-
-                        return $job->status === 'pending' && $job->start_time && ! $job->end_time
-                            ? 'current'
-                            : $job->status;
-                    })
-                    ->values();
-
-                return [
-                    'id' => $logsheet->id,
-                    'code' => $logsheet->code,
-                    'plate_number' => $logsheet->vehicle?->plate_number,
-                    'zone' => $logsheet->zone,
-                    'drops' => $drops,
-                    'done' => $drops->reject(fn ($status) => in_array($status, ['pending', 'current'], true))->count(),
-                ];
-            });
+        $logsheets = Logsheet::activeOn($today->toDateString());
 
         return [
             'logsheets' => $logsheets->take(5)->values(),

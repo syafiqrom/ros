@@ -7,6 +7,7 @@ import {
     ListChecks,
     MapPin,
     Package,
+    Route,
     Settings,
     Truck,
     Users,
@@ -25,6 +26,7 @@ import {
 } from '@/components/ui/sidebar';
 import { FileDropzone } from '@/components/file-dropzone';
 import { dashboard } from '@/routes';
+import { index as activeJobs } from '@/routes/active-jobs';
 import { index as vehicles } from '@/routes/vehicles';
 import { index as users } from '@/routes/users';
 import { index as orders } from '@/routes/orders';
@@ -48,6 +50,7 @@ const navSections: NavSection[] = [
                 badgeVariant: 'neutral',
             },
             { title: 'Logsheets', href: logsheets(), icon: ClipboardList },
+            { title: 'Active jobs', href: activeJobs(), icon: Route },
             { title: 'Jobs', href: joborders(), icon: ListChecks },
             // TODO: Live tracking (Radar icon, badgeVariant 'success' for "x live")
         ],

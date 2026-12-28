@@ -10,13 +10,9 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
-import {
-    index as logsheetsIndex,
-    show as showLogsheet,
-} from '@/routes/logsheets';
-
-type DropStatus = 'delivered' | 'failed' | 'cancelled' | 'pending' | 'current';
+import { show as showLogsheet } from '@/routes/logsheets';
+import { index as activeJobs } from '@/routes/active-jobs';
+import { DropStrip, type Drop } from '@/components/drop-strip';
 
 export type ActiveJobsData = {
     logsheets: {
@@ -24,19 +20,10 @@ export type ActiveJobsData = {
         code: string;
         plate_number: string | null;
         zone: string | null;
-        drops: DropStatus[];
+        drops: Drop[];
         done: number;
     }[];
     running: number;
-};
-
-// Same colours as Today's drops. The drop being delivered now is an outline.
-const DROP_STYLES: Record<DropStatus, { label: string; className: string }> = {
-    delivered: { label: 'Delivered', className: 'bg-[#3b82f6]' },
-    failed: { label: 'Failed', className: 'bg-[#f87171] dark:bg-[#ef4444]' },
-    cancelled: { label: 'Cancelled', className: 'bg-[#71717a]' },
-    pending: { label: 'Pending', className: 'bg-[#e4e4e7] dark:bg-[#3f3f46]' },
-    current: { label: 'In progress', className: 'border-2 border-[#3b82f6]' },
 };
 
 const MAX_ROWS = 5;
@@ -60,7 +47,7 @@ export function ActiveJobs({
                     <Button
                         variant="outline"
                         size="sm"
-                        render={<Link href={logsheetsIndex()} />}
+                        render={<Link href={activeJobs()} />}
                     >
                         <ArrowUpRight />
                         View all
@@ -94,22 +81,7 @@ export function ActiveJobs({
                                                 </Badge>
                                             )}
                                         </span>
-                                        {/* One box per drop, in drop order */}
-                                        <span className="flex gap-1">
-                                            {logsheet.drops.map(
-                                                (status, index) => (
-                                                    <span
-                                                        key={index}
-                                                        title={`Drop ${index + 1} · ${DROP_STYLES[status].label}`}
-                                                        className={cn(
-                                                            'h-2.5 max-w-6 flex-1 rounded-sm',
-                                                            DROP_STYLES[status]
-                                                                .className,
-                                                        )}
-                                                    />
-                                                ),
-                                            )}
-                                        </span>
+                                        <DropStrip drops={logsheet.drops} />
                                         <span className="text-right text-muted-foreground tabular-nums">
                                             {logsheet.done}/
                                             {logsheet.drops.length}
