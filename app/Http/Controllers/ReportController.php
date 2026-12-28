@@ -59,7 +59,7 @@ class ReportController extends Controller
      */
     private function deliveryPerformanceData(array $filters): array
     {
-        $base = $this->filteredJobs($filters)
+        $base = $this->filteredDrops($filters)
             ->whereIn('job_orders.status', self::FINISHED);
 
         // totals for the KPI cards
@@ -145,11 +145,11 @@ class ReportController extends Controller
     private function failedDeliveriesData(array $filters): array
     {
         // delivered + failed, for failure rate
-        $completed = $this->filteredJobs($filters)
+        $completed = $this->filteredDrops($filters)
             ->whereIn('job_orders.status', ['delivered', 'failed'])
             ->count();
 
-        $failed = $this->filteredJobs($filters)
+        $failed = $this->filteredDrops($filters)
             ->where('job_orders.status', 'failed');
 
         // failures by reason, biggest first
@@ -251,7 +251,7 @@ class ReportController extends Controller
      */
     private function truckUtilisationData(array $filters): array
     {
-        $perLogsheet = $this->filteredJobs($filters)
+        $perLogsheet = $this->filteredDrops($filters)
             ->where('logsheets.status', '!=', 'draft')
             ->selectRaw('logsheets.id, logsheets.vehicle_id, logsheets.batch, logsheets.delivery_date, SUM(job_orders.volume) AS volume, '
                 ."SUM(CASE WHEN job_orders.status IN ('delivered', 'failed') THEN 1 ELSE 0 END) AS drops")
@@ -351,6 +351,27 @@ class ReportController extends Controller
             ->whereBetween('logsheets.delivery_date', [$filters['from']->toDateString(), $filters['to']->toDateString()])
             ->when($filters['vehicle'], fn ($query, $vehicleId) => $query->where('logsheets.vehicle_id', $vehicleId))
             ->when($filters['zone'], fn ($query, $zone) => $query->where('logsheets.zone', $zone));
+    }
+
+    /**
+     * Like filteredJobs(), but one row per DO on a logsheet instead of one per line row,
+     * so a DO with 33 lines counts as 1 drop. Volume is added up across its lines.
+     * The subquery is named job_orders so the report queries can keep using job_orders.* columns.
+     *
+     * @param  array{from: CarbonImmutable, to: CarbonImmutable, vehicle: int|string|null, zone: string|null}  $filters
+     */
+    private function filteredDrops(array $filters): Builder
+    {
+        $drops = $this->filteredJobs($filters)
+            ->selectRaw('MIN(job_orders.id) AS id, MIN(job_orders.order_id) AS order_id, '
+                .'job_orders.logsheet_id, job_orders.vbeln, job_orders.status, '
+                .'MAX(job_orders.failed_reason_id) AS failed_reason_id, MAX(job_orders.other_reason) AS other_reason, '
+                .'SUM(job_orders.volume) AS volume')
+            ->groupBy('job_orders.logsheet_id', 'job_orders.vbeln', 'job_orders.status');
+
+        return DB::query()
+            ->fromSub($drops, 'job_orders')
+            ->join('logsheets', 'logsheets.id', '=', 'job_orders.logsheet_id');
     }
 
     /**
